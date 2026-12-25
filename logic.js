@@ -1,4 +1,4 @@
-import { GROUPS, NORMS, TIPS } from './guidelines.js';
+import { GROUPS, NORMS, NORMS_NOMEAT, TIPS } from './guidelines.js';
 import { NUTR } from './nutrients.js';
 import { getFood, W13 } from './foods.js';
 
@@ -38,7 +38,7 @@ export const UNDER = 0.8, OVER = 1.25; // marges van de app rond de richtlijn
 // Producten buiten de Schijf tellen niet mee voor hun groep; 'geel' (bijna, kleine afwijking) wel. Vlees en rood vlees tellen altijd mee
 // voor de bovengrens, ook bewerkt vlees (keuze van de app: de grens is bedoeld om vlees te beperken).
 export function dayStats(S, childId, date, grp) {
-  const t = {}, out = [], geel = [], unsure = [], warns = [], variety = new Set();
+  const t = {}, out = [], geel = [], unsure = [], warns = [], variety = new Set(); let visKeer = 0, visVet = 0;
   let items = 0, treats = 0, zoet = 0, dag = 0, week = 0;
   const q = { in: 0, geel: 0, uit: 0, '?': 0 }, nut = { kcal: 0, salt: 0, sugar: 0, fibre: 0, sat: 0, iron: 0, calcium: 0, known: 0, src: [] };
   const snackMeals = new Set();
@@ -69,6 +69,8 @@ export function dayStats(S, childId, date, grp) {
         if (food.drink) t.dranken = (t.dranken || 0) + g;
         if (st === '?') unsure.push({ food, label, g });
         if (st === 'geel') geel.push({ food, label, g });
+        if (food.vak === 'vis') { visKeer++; if (FATTY_FISH.test(`${label} ${it.name || ''}`)) visVet++; }
+        if (food.vak === 'graan' && st !== '?') variety.add(`graan:${food.base || food.id}`);
         if ((food.vak === 'groente' || food.vak === 'fruit') && st !== '?') {
           const fid = food.base || food.id;
           variety.add(`${food.vak}:${fid === food.vak ? label.toLowerCase() : fid}`);
@@ -84,19 +86,22 @@ export function dayStats(S, childId, date, grp) {
       if (meal.m === 'tussen') snackMeals.add(meal.id);
     }
   }
-  return { t, q, nut, out, geel, unsure, warns, variety, items, treats, zoet, dag, week, snacks: snackMeals.size };
+  return { t, q, nut, out, geel, unsure, warns, variety, visKeer, visVet, items, treats, zoet, dag, week, snacks: snackMeals.size };
 }
 
 // Beoordeling over `days` dagen t/m endDate (standaard 7). Dagnormen: gemiddelde over volledig ingevulde dagen.
 // Weeknormen: gemiddelde per week over de periode.
 export function assessWeek(S, childId, endDate, grp, days = 7) {
-  const norms = NORMS[grp] || {};
+  let norms = NORMS[grp] || {};
   const dates = Array.from({ length: days }, (_, i) => addDays(endDate, i - days + 1));
   const dayList = dates.map((d) => dayStats(S, childId, d, grp));
   const full = dayList.filter((x, i) => x.items && !S.partial[`${dates[i]}|${childId}`]);
   // Weekgemiddelde over de periode vanaf de eerste ingevoerde dag (minimaal een week), zodat een nieuwe start niet onderschat.
   const first = dayList.findIndex((x) => x.items);
   const perWeek = 7 / Math.max(7, first < 0 ? days : days - first);
+  // Een week zonder vlees (minstens 5 ingevoerde dagen, geen vlees): de kolom "zonder vlees, met vis" van de kaart geldt.
+  const noMeat = !!NORMS[grp] && dayList.filter((x) => x.items).length >= 5 && !dayList.some((x) => x.t.vlees > 0);
+  if (noMeat) norms = { ...norms, ...NORMS_NOMEAT[grp] };
   const rows = GROUPS.map((g) => {
     const [min, max] = norms[g.id] || [null, null];
     let value, status = 'none';
@@ -128,6 +133,8 @@ export function assessWeek(S, childId, endDate, grp, days = 7) {
     snacksPerDay: full.length ? sum('snacks', full) / full.length : 0,
     groenteSoorten: [...variety].filter((v) => v.startsWith('groente:')).length,
     fruitSoorten: [...variety].filter((v) => v.startsWith('fruit:')).length,
+    graanSoorten: [...variety].filter((v) => v.startsWith('graan:')).length,
+    visKeer: sum('visKeer'), visVet: sum('visVet'), noMeat,
     vitd: dates.filter((d) => S.vitd[`${d}|${childId}`]).length,
     q: Object.fromEntries(['in', 'geel', 'uit', '?'].map((k) => [k, dayList.reduce((s, x) => s + (x.q[k] || 0), 0)])),
     nut: nutrients(full),
@@ -247,13 +254,15 @@ function nutrients(full) {
     known, items, saltTop: top('salt'), sugarTop: top('sugar'), fibreTop: top('fibre') };
 }
 
+// Vette vis volgens het Voedingscentrum (encyclopedie, vis): onder andere haring, zalm, forel, sardines, bokking, heilbot.
+const FATTY_FISH = /zalm|haring|forel|sardi|bokking|heilbot|maatje|hollandse nieuwe/i;
 // ---------- Score (rekenregel van de app, op basis van de normen van het Voedingscentrum) ----------
 // 60 punten voor genoeg van elke groep, 40 punten voor de kwaliteit van de keuzes.
 export const SCORE_WEIGHTS = { groente: 2, fruit: 2, brood: 1.5, graan: 1, zuivel: 1.5, kaas: 0.5, vetten: 0.5, noten: 1, dranken: 1,
   peulvruchten: 1, vis: 1, ei: 0.5, vlees: 0.5 };
 export const QUALITY = { in: 1, geel: 0.75, '?': 0.5, uit: 0 };
-function scoreFrom(values, q, grp, ids) {
-  const norms = NORMS[grp]; if (!norms) return null;
+function scoreFrom(values, q, grp, ids, own) {
+  const norms = NORMS[grp] && (own || NORMS[grp]); if (!norms) return null;
   const parts = [];
   for (const id of ids) {
     const g = GL[id], [min, max] = norms[id] || [null, null], w = SCORE_WEIGHTS[id];
@@ -279,7 +288,8 @@ export function scoreDay(st, grp) {
 export function scoreWeek(a, grp) {
   if (!a.fullDays) return null;
   const values = Object.fromEntries(a.rows.map((r) => [r.id, r.value || 0]));
-  const sc = scoreFrom(values, a.q, grp, a.loggedDays >= 5 ? [...DAY_IDS, ...WEEK_IDS] : DAY_IDS);
+  const sc = scoreFrom(values, a.q, grp, a.loggedDays >= 5 ? [...DAY_IDS, ...WEEK_IDS] : DAY_IDS,
+    Object.fromEntries(a.rows.map((r) => [r.id, [r.min, r.max]])));
   if (sc) { sc.fullDays = a.fullDays; sc.loggedDays = a.loggedDays; sc.weekGroups = a.loggedDays >= 5; }
   return sc;
 }

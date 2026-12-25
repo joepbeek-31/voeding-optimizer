@@ -7,6 +7,10 @@ export const SOURCES = [
     url: 'https://www.voedingscentrum.nl/Assets/Uploads/voedingscentrum/Documents/Professionals/Schijf%20van%20Vijf/Meiden%20en%20jongens.pdf' },
   { id: 'adh', title: 'IJzer en calcium: aanbevolen dagelijkse hoeveelheid',
     url: 'https://www.voedingscentrum.nl/encyclopedie/ijzer.aspx' },
+  { id: 'vis', title: 'Vis: hoeveel, vette vis en afwisselen',
+    url: 'https://www.voedingscentrum.nl/encyclopedie/vis.aspx' },
+  { id: 'varieer', title: 'Hoeveel en wat kan ik per dag eten? (variëren per groep)',
+    url: 'https://www.voedingscentrum.nl/nl/schijf-van-vijf/eet-gevarieerd.aspx' },
   { id: 'dp', title: 'Dreumes en peuter',
     url: 'https://www.voedingscentrum.nl/nl/zwanger-en-kind/dreumes-en-peuter.aspx' },
   { id: 'niet', title: 'Wat geef je nog niet aan je dreumes of peuter?',
@@ -54,6 +58,11 @@ export const NORMS = {
   '4-9': { groente: [100, 150], fruit: [150, 150], brood: [90, 175], graan: [100, 150], zuivel: [350, 350],
     kaas: [20, 20], vetten: [25, 40], noten: [20, 25], dranken: [1200, 1400],
     peulvruchten: [190, 190], vis: [75, 75], ei: [1, 2], vlees: [0, 225], roodvlees: [0, 75] },
+};
+// Kolom "zonder vlees, met vis" van dezelfde kaart: meer peulvruchten en ei in een week zonder vlees.
+export const NORMS_NOMEAT = {
+  '1-3': { peulvruchten: [215, 215], ei: [1, 2] },
+  '4-9': { peulvruchten: [325, 325], ei: [2, 3] },
 };
 export const AGE_LABEL = { '1-3': '1 t/m 3 jaar', '4-9': '4 t/m 9 jaar' };
 

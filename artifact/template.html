@@ -720,6 +720,7 @@ function renderKidSums() {
         m.append(el('span', null, label), bar); minis.append(m);
       }
       w.append(minis);
+      for (const key of new Set(st.warns.map((x) => x.w).filter((x) => x !== 'kaas13'))) w.append(el('p', 'warn', `Let op: ${st.warns.filter((x) => x.w === key).map((x) => x.label).join(', ')}. ${W13[key]}`));
     }
     box.append(w);
   }
@@ -909,7 +910,7 @@ function renderInsight() {
   if (!trend.some((w) => w.a.loggedDays)) { box.append(el('p', 'note', `Nog geen invoer voor ${k.name} in de afgelopen 8 weken.`)); return; }
   const sel = trend.find((w) => w.from === insightWeek && w.a.loggedDays) || [...trend].reverse().find((w) => w.sc) || [...trend].reverse().find((w) => w.a.loggedDays);
   const prev = trend[trend.indexOf(sel) - 1];
-  const { a, grp } = sel, S = states[grp], norms = NORMS[grp];
+  const { a, grp } = sel, S = states[grp], norms = Object.fromEntries(a.rows.map((r) => [r.id, [r.min, r.max]]));
   const rv = weekReview(sel, prev);
 
   // Score en trend
@@ -976,15 +977,18 @@ function renderInsight() {
     ['Zoete dranken (sap, limonade, frisdrank)', `${a.zoet}× deze week`, a.zoet === 0, 'liever niet'],
     ['Snoep, koek, chips of ijs', `${a.treats ? nf(a.treats) : 0}× per week`, a.treats <= 1, 'eerder 1× per week dan 1× per dag'],
     ['Tussendoor', `gemiddeld ${nf(a.snacksPerDay || 0)}× per dag`, (a.snacksPerDay || 0) <= 2, 'liefst niet vaker dan 2×'],
-    ['Vis', `${numNl(vis?.value || 0)} g deze week`, (vis?.value || 0) >= (norms.vis?.[0] || 0), `richtlijn ${numNl(norms.vis?.[0] || 0)} g per week`],
+    ['Vis', `${numNl(vis?.value || 0)} g deze week`, (vis?.value || 0) >= (norms.vis?.[0] || 0), `richtlijn ${numNl(norms.vis?.[0] || 0)} g per week${young ? '; een kleine portie, niet meer' : ''}`],
+    ...(a.visKeer ? [['Vette vis (zalm, forel, haring)', `${a.visVet} van ${a.visKeer} keer vis`, a.visVet >= 1, 'bij voorkeur vette vis; wissel af tussen vissoorten']] : []),
     ['Verschillende soorten groente', `${a.groenteSoorten}`, a.groenteSoorten >= 3, 'varieer; aan nieuwe smaken moet een kind vaak wennen'],
+    ['Verschillende soorten fruit', `${a.fruitSoorten}`, a.fruitSoorten >= 3, 'maak steeds andere combinaties'],
+    ['Verschillende graanproducten en aardappelen', `${a.graanSoorten}`, a.graanSoorten >= 2, 'wissel af, bijvoorbeeld volkorenpasta, zilvervliesrijst en aardappelen'],
     ...(young ? [['Vitamine D', `${a.vitd} van ${a.loggedDays} dagen afgevinkt`, a.vitd >= a.loggedDays, 'dagelijks tot 4 jaar']] : []),
   ];
   for (const [label, val, ok, norm] of pts) {
     const r = el('div', 'fx'); const ic = el('span', 'fxi ' + (ok ? 'ok' : 'warn'), ok ? '✓' : '!'); ic.setAttribute('aria-label', ok ? 'op koers' : 'let op');
     const tx = el('div', 'fxt'); const gt = el('div', 'gt'); gt.append(el('b', null, label), el('span', null, val)); tx.append(gt, el('span', 'fine', norm)); r.append(ic, tx); fixed.append(r);
   }
-  if (a.loggedDays < 5) fixed.append(el('p', 'fine', `Op basis van ${a.loggedDays} ingevoerde ${a.loggedDays === 1 ? 'dag' : 'dagen'}; vis en soorten groente zeggen dan nog weinig.`));
+  if (a.loggedDays < 5) fixed.append(el('p', 'fine', `Op basis van ${a.loggedDays} ingevoerde ${a.loggedDays === 1 ? 'dag' : 'dagen'}; vis en variatie zeggen dan nog weinig.`));
   const fl = el('a', 'fine', 'Bronnen: Voedingscentrum, dreumes en peuter'); fl.href = SRC.dp.url; fl.target = '_blank'; fl.rel = 'noopener'; fixed.append(fl);
   box.append(fixed);
 
@@ -1000,6 +1004,7 @@ function renderInsight() {
 
   // Intake
   const intake = section('Intake per groep');
+  intake.append(el('p', 'fine', a.noMeat ? 'Week zonder vlees: voor peulvruchten en ei geldt de hogere hoeveelheid uit de kolom “zonder vlees” van het Voedingscentrum.' : 'Vlees is een maximum. Minder vlees kan; neem dan meer peulvruchten.'));
   for (const r of a.rows) {
     const g = GROUPS.find((x) => x.id === r.id);
     const [min, max] = norms[r.id] || [null, null];

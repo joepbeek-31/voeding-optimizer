@@ -200,3 +200,16 @@ test('gebruikelijke hoeveelheden: mediaan vanaf 3 keer, vaakst eerst', () => {
 test('rood vlees: maximum volgens de kaart per leeftijd', () => {
   assert.deepEqual(NORMS['1-3'].roodvlees, [0, 50]); assert.deepEqual(NORMS['4-9'].roodvlees, [0, 75]);
 });
+
+test('week zonder vlees: norm voor peulvruchten en ei uit de kolom zonder vlees', () => {
+  const day = (d, it) => ({ id: 'm' + d, d, m: 'avond', it });
+  const meals = [0, 1, 2, 3, 4].map((i) => day(addDays('2026-03-02', i), [{ f: 'kikkererwten', a: { k: 40 } }, { f: 'vis', n: 'zalm', a: { k: 14 } }, { f: 'aardappel', a: { k: 50 } }, { f: 'pasta_vk', a: { k: 50 } }]));
+  const S = { meals, partial: {}, vitd: {}, custom: [] };
+  const a = assessWeek(S, 'k', '2026-03-08', '1-3');
+  assert.equal(a.noMeat, true);
+  assert.deepEqual(a.rows.find((r) => r.id === 'peulvruchten').min, 215);
+  assert.deepEqual([a.visKeer, a.visVet, a.graanSoorten], [5, 5, 2]);
+  S.meals.push(day('2026-03-07', [{ f: 'kip', a: { k: 30 } }]));
+  const b = assessWeek(S, 'k', '2026-03-08', '1-3');
+  assert.equal(b.noMeat, false); assert.equal(b.rows.find((r) => r.id === 'peulvruchten').min, 125);
+});
