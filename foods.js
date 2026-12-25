@@ -5,7 +5,7 @@
 // behalve waar 'bron' bij UNIT_SOURCE staat.
 //
 // Regelformaat: id|naam|vak|status|trefwoorden|eenheden|vlaggen|betere keuze|opmerking
-//   status: in | uit | ? | neutraal | geen
+//   status: in | uit | ? | neutraal | geen (de artifact voegt per gekocht product 'geel' toe: bijna, kleine afwijking)
 //   trefwoorden: komma-gescheiden zinnen; alle woorden van een zin moeten voorkomen; @klasse = een van de woorden uit CLASSES
 //   eenheden: sleutel:gram (of ml/stuks). Leeg = standaard voor het vak.
 //   !woord = merknaam of sterk signaal (weegt zwaarder)
@@ -46,7 +46,7 @@ export const W13 = {
   rauw: 'Geen rauw vlees of rauwe vis onder 4 jaar.',
   rauwmelk: 'Geen kaas of melk van rauwe melk (zoals boerenkaas) onder 4 jaar.',
   noten: 'Geen hele noten of pinda’s onder 4 jaar (verslikken); geef notenpasta.',
-  kaas13: 'Voor 1–3 jaar telt alleen zachte kaas; gewone kaas bevat veel zout en verzadigd vet.',
+  kaas13: 'Voor 1–3 jaar adviseert het Voedingscentrum zachte kaas; gewone kaas bevat veel zout en verzadigd vet.',
   zout: 'Veel zout; de nieren van kinderen tot 4 jaar kunnen dat nog niet goed verwerken.',
   druif: 'Halveer druiven en snoeptomaatjes onder 4 jaar (verslikken).',
 };
@@ -239,6 +239,7 @@ zout|Zout/bouillon/smaakmaker|overig|uit|zout,keukenzout,zeezout,bouillon,bouill
 saus|Saus|overig|uit|!saus,hellmann,hellmanns,ketchup,tomatenketchup,mayonaise,mayo,fritessaus,curry,curryketchup,knoflooksaus,barbecuesaus,bbq saus,cocktailsaus,satesaus,pindasaus,sweet chili,chilisaus,sambal,mosterd,pesto,tapenade,dressing,slasaus,saladedressing,hollandaise,bearnaise,pastasaus,tomatensaus,bolognesesaus,spaghettisaus,dolmio,currysaus,woksaus,roomsaus,kaassaus,aioli,remoulade,tartaarsaus,tomato frito|el:17 tl:6|k=d|Gebruik weinig saus; maak tomatensaus zelf van passata of tomatenblokjes.
 soep|Soep|overig|?|soep,tomatensoep,groentesoep,kippensoep,erwtensoep,snert,bruine bonensoep,unox soep,cup a soup,goulashsoep,pompoensoep,champignonsoep|kom:150|||Kant-en-klare soep bevat vaak veel zout; zelfgemaakte soep kun je als ingrediënten invoeren.
 kant|Kant-en-klaar/snack|overig|uit|pizza,pizzas,lasagne,ovenschotel,kant en klaar,kant en klare maaltijd,magnetronmaaltijd,nasi,nasi goreng,bami,bami goreng,loempia,loempias,bitterbal,bitterballen,kroket,kroketten,frikandel,frikandellen,kaassouffle,mexicano,berenklauw,quiche,shoarmabroodje,doner,kebab,happy meal,mcdonalds,burger king,kfc,snack,snacks,sushi,sashimi,poke|stuk:50 portie:100|k=w|Kook zelf met verse ingrediënten; die kun je hier als gezinsgerecht invoeren.
+maaltijdsalade|Maaltijdsalade|overig|?|!maaltijdsalade,saladbowl,salad bowl,buddha bowl|portie:150|||Samengesteld product; controleer het etiket.
 babyvoeding|Baby-/peutervoeding|overig|?|!olvarit,babyvoeding,peuterhapje,groentepotje,fruitpotje,ellas kitchen,peutermaaltijd,kindermaaltijd,bambix,babypap,pap|potje:200|||Controleer het etiket.
 neutraal|Kruiden/specerijen|overig|neutraal|kruiden,specerijen,peper,zwarte peper,kaneel,nootmuskaat,komijn,kerrie,currypoeder,kurkuma,paprikapoeder,chilipoeder,chilivlokken,oregano,basilicum,peterselie,dille,bieslook,koriander,tijm,rozemarijn,laurier,munt,gember,gemberpoeder,knoflookpoeder,uienpoeder,italiaanse kruiden,provencaalse kruiden,vanille,vanillestokje,vanille extract,gist,bakpoeder,baking soda,gelatine,agar agar,citroensap,limoensap,azijn,balsamico,wijnazijn,appelazijn,ijsblokjes,citroen,limoen,maizena,cacaonibs,halvamel,koffiemelk,vanille extract,bourbon vanille|tl:2
 geen|Geen voeding|geen|geen|luiers,luier,pampers,billendoekjes,vochtige doekjes,toiletpapier,wc papier,keukenpapier,keukenrol,tissues,zakdoekjes,wasmiddel,wasverzachter,afwasmiddel,vaatwastabletten,vaatwasmiddel,allesreiniger,schoonmaakmiddel,schoonmaak,ontkalker,shampoo,conditioner,douchegel,zeep,handzeep,tandpasta,tandenborstel,deodorant,scheermesjes,maandverband,tampons,zonnebrand,bodylotion,vuilniszakken,afvalzakken,aluminiumfolie,huishoudfolie,bakpapier,boterhamzakjes,diepvrieszakken,batterijen,kaarsen,bloemen,boeket,tulpen,planten,kattenvoer,hondenvoer,kattenbakvulling,dierenvoer,statiegeld,tas,tassen,bezorgkosten,servetten,lucifers,aansteker,paracetamol,pleisters,vitamine,vitamines,multivitamine,wattenstaafjes,trekbandzakken,afvalzak,hand wash,handwash,douchecreme,showergel,shower gel,bleek,wascapsules,afwasborstel,viscosedoekjes,antikal,tapasprikker,flyer,sample,tissues

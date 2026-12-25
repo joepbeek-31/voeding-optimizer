@@ -6,19 +6,19 @@
 :root {
   --bg: #F3F6F4; --surface: #FFFFFF; --ink: #15231E; --muted: #58675F; --line: #DCE3DF;
   --accent: #1E6B58; --accent-ink: #FFFFFF; --accent-soft: #DDEEE7; --band: #17503F; --band-ink: #F3F6F4;
-  --ok: #2C7A4B; --ok-soft: #D9EEDF; --uit: #B2453A; --uit-soft: #F7DFDB; --twijfel: #A66A0C; --twijfel-soft: #F6E9CF;
+  --ok: #2C7A4B; --ok-soft: #D9EEDF; --uit: #B2453A; --uit-soft: #F7DFDB; --twijfel: #A66A0C; --twijfel-soft: #F6E9CF; --geel: #E3AE12; --grijs: #A3AFA9;
   --c1: #1E6B58; --c2: #3B82A6; --c3: #A66A0C; --c4: #B2453A;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #0E1614; --surface: #17211E; --ink: #E5EDE9; --muted: #98A8A1; --line: #2A3833;
   --accent: #5FC4A8; --accent-ink: #0E1614; --accent-soft: #1D3A32; --band: #10261F; --band-ink: #E5EDE9;
-  --ok: #6CCB8E; --ok-soft: #1B3626; --uit: #EE8C80; --uit-soft: #3F211D; --twijfel: #E0AD55; --twijfel-soft: #3A2E15;
+  --ok: #6CCB8E; --ok-soft: #1B3626; --uit: #EE8C80; --uit-soft: #3F211D; --twijfel: #E0AD55; --twijfel-soft: #3A2E15; --geel: #F2CC4D; --grijs: #6F7E78;
   --c1: #5FC4A8; --c2: #7DB8D6; --c3: #E0AD55; --c4: #EE8C80; color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #0E1614; --surface: #17211E; --ink: #E5EDE9; --muted: #98A8A1; --line: #2A3833;
   --accent: #5FC4A8; --accent-ink: #0E1614; --accent-soft: #1D3A32; --band: #10261F; --band-ink: #E5EDE9;
-  --ok: #6CCB8E; --ok-soft: #1B3626; --uit: #EE8C80; --uit-soft: #3F211D; --twijfel: #E0AD55; --twijfel-soft: #3A2E15;
+  --ok: #6CCB8E; --ok-soft: #1B3626; --uit: #EE8C80; --uit-soft: #3F211D; --twijfel: #E0AD55; --twijfel-soft: #3A2E15; --geel: #F2CC4D; --grijs: #6F7E78;
   --c1: #5FC4A8; --c2: #7DB8D6; --c3: #E0AD55; --c4: #EE8C80; color-scheme: dark }
 * { box-sizing: border-box; min-width: 0; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 var(--font); overflow-x: clip;
@@ -84,7 +84,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .irow .amt { color: var(--muted); font-size: .85rem; text-align: right; font-variant-numeric: tabular-nums; max-width: 45%; }
 .irow .chev { color: var(--muted); font-size: 1.1rem; }
 .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--muted); }
-.dot.in { background: var(--ok); } .dot.uit { background: var(--uit); } .dot.twijfel { background: var(--twijfel); }
+.dot.in { background: var(--ok); } .dot.uit { background: var(--uit); } .dot.geel { background: var(--geel); } .dot.twijfel { background: var(--grijs); }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .8rem; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .empty { text-align: center; padding: 22px 12px; color: var(--muted); }
@@ -123,6 +123,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .x { border: 0; background: none; color: var(--muted); font-size: 1.2rem; width: 40px; height: 40px; flex: none; }
 .tip { border-left: 4px solid var(--twijfel); padding: 2px 0 2px 12px; display: flex; flex-direction: column; gap: 3px; }
 .tip.warn, .tip.drink, .tip.treat, .tip.over { border-left-color: var(--uit); }
+.tip.geel { border-left-color: var(--geel); }
 .tip.unsure, .tip.variety, .tip.vitd { border-left-color: var(--muted); }
 .tip + .tip { margin-top: 8px; }
 .tip p { font-size: .92rem; }
@@ -177,7 +178,7 @@ details > summary { cursor: pointer; }
     <section id="review" class="card review" hidden>
       <div class="rh"><h2 id="reviewTitle">Controleer</h2><span class="fine" id="qcount"></span></div>
       <div id="qlist" class="stackv"></div>
-      <div class="legend"><span><i class="dot in"></i>In de Schijf</span><span><i class="dot uit"></i>Buiten</span><span><i class="dot twijfel"></i>Onzeker</span></div>
+      <div class="legend"><span><i class="dot in"></i>In de Schijf</span><span><i class="dot geel"></i>Bijna</span><span><i class="dot uit"></i>Buiten</span><span><i class="dot twijfel"></i>Niet beoordeeld</span></div>
       <p class="fine">Tik op een regel om product of hoeveelheid aan te passen.</p>
       <div id="draftList"></div>
       <div class="row"><button class="btn ghost" id="discard">Weggooien</button><button class="btn wide" id="save">Opslaan</button></div>
@@ -229,7 +230,8 @@ details > summary { cursor: pointer; }
     <section class="card">
       <h2>Over de berekening</h2>
       <p class="note" id="normVersion"></p>
-      <p class="note">Producten zijn ingedeeld volgens de criteria per productgroep van het Voedingscentrum. Hangt het oordeel af van het etiket, dan staat een product als onzeker. Grammen per portie zijn schattingen. Producten buiten de Schijf tellen niet mee voor hun groep; vlees telt altijd mee voor de bovengrens.</p>
+      <p class="note">Producten zijn ingedeeld volgens de criteria per productgroep van het Voedingscentrum. Voor gekochte producten waar het etiket beslist, zijn ingrediënten en voedingswaarden opgezocht in Open Food Facts (open database, ODbL) en aan die criteria getoetst. Grammen per portie zijn schattingen. Producten buiten de Schijf tellen niet mee voor hun groep; vlees telt altijd mee voor de bovengrens.</p>
+      <p class="note"><strong>Geel</strong> is een keuze van de app, niet van het Voedingscentrum: het product hoort bij een groep van de Schijf, er is geen of heel weinig suiker toegevoegd (hooguit 5 g suiker per 100 g), en zout, vet of vezel wijkt hooguit een factor 1,5 af van de grens. Bij groepen waar geen zout toegevoegd mag zijn, is de grens voor geel 1,1 g zout per 100 g. Geel telt mee voor de groep. Gewone kaas is voor 1–3 jaar een stap strenger.</p>
       <p class="note">Deze pagina is een hulpmiddel en geen medisch of diëtistisch advies.</p>
       <div id="sources" class="fine"></div>
     </section>
@@ -259,21 +261,30 @@ const localIso = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset(
 const today = localIso();
 const numNl = (v, d = 0) => (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('nl-NL');
 const food = (id) => {
-  if (String(id).startsWith('own:')) { const [, base, st] = id.split(':'); return { ...getFood(base, []), id, st }; }
+  if (String(id).startsWith('own:')) return ownFoods.get(id) || getFood(String(id).split(':')[1], []);
   return getFood(id, []);
 };
 const unitOf = (id) => { const f = food(id); return f.vak === 'ei' ? 'st' : f.units.at(-1).k === 'ml' ? 'ml' : 'g'; };
 const stepOf = (id) => ({ ml: 25, g: 10, st: 0.5 }[unitOf(id)]);
 const kidGrp = (k, date = today) => ageGroup(k?.birth, date);
-// Eigen oordeel van het gezin per gekocht product gaat voor de Voedingscentrum-indeling.
-const ownOf = (product) => (product ? products.find((p) => p.n === product)?.own || null : null);
-function stOf(id, grp, product) {
-  const own = ownOf(product), f = food(id);
-  if (!own) return statusFor(f, grp);
-  return own === 'in' && f.out13 && grp === '1-3' ? 'uit' : own;
+// Status per product: eigen oordeel, anders de beoordeling op ingrediënten, anders de indeling van de productsoort.
+const prodOf = (product) => (product ? products.find((p) => p.n === product) || null : null);
+const ownOf = (product) => prodOf(product)?.own || null;
+const KLEUR = { groen: 'in', geel: 'geel', rood: 'uit' };
+function judged(id, grp, product) {
+  const f = food(id), a = prodOf(product)?.a;
+  const st = a ? KLEUR[a.c] || '?' : f.st;
+  if (grp !== '1-3') return st;
+  // Gewone kaas is voor 1–3 jaar een stap strenger: het Voedingscentrum adviseert dan zachte kaas.
+  if (f.w13 === 'kaas13') return st === 'in' ? 'geel' : st === 'geel' ? 'uit' : st;
+  return st === 'in' && f.out13 ? 'uit' : st;
 }
-const ST_TEXT = { in: 'In de Schijf', uit: 'Buiten de Schijf', '?': 'Onzeker' };
-const dotFor = (id, grp, product) => ({ in: 'in', uit: 'uit', '?': 'twijfel' }[stOf(id, grp, product)] || 'twijfel');
+const stOf = (id, grp, product) => ownOf(product) || judged(id, grp, product);
+const ST_TEXT = { in: 'In de Schijf', geel: 'Bijna', uit: 'Buiten de Schijf', '?': 'Nog niet beoordeeld' };
+const dotFor = (id, grp, product) => ({ in: 'in', geel: 'geel', uit: 'uit' }[stOf(id, grp, product)] || 'twijfel');
+const BASIS = { e: 'dit product', m: 'een andere variant van hetzelfde merk' };
+const basisText = (a) => (a.b === 'v' ? `${a.t} vergelijkbare producten (${a.k} van ${a.t} gelijk)` : BASIS[a.b] || '');
+const srcUrl = (a) => (a.u ? `https://world.openfoodfacts.org/product/${a.u}` : '');
 const SRC = Object.fromEntries(SOURCES.map((s) => [s.id, s]));
 const dayName = (d) => d === today ? 'Vandaag' : d === addDays(today, -1) ? 'Gisteren' : new Date(d + 'T12:00').toLocaleDateString('nl-NL', { weekday: 'long' }).replace(/^./, (c) => c.toUpperCase());
 const dayLong = (d) => new Date(d + 'T12:00').toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -294,6 +305,13 @@ const FAMILIES = {
   rijst: { label: 'rijst', foods: ['rijst', 'rijst_zv'] },
   vleeswaren: { label: 'vleeswaren', foods: ['vleeswaren', 'vleeswaren_wit', 'rauwe_ham', 'leverworst'] },
   zoetbeleg: { label: 'zoet beleg', foods: ['hagelslag', 'jam'] },
+  hummus: { label: 'hummus', foods: ['hummus'] },
+  noten: { label: 'noten', foods: ['noten_g', 'noten_zz', 'noten_onb'] },
+  rookvis: { label: 'gerookte vis', foods: ['vis_gerookt'] },
+  visstick: { label: 'gepaneerde vis', foods: ['vis_paneer'] },
+  gehakt: { label: 'gehakt of hamburger', foods: ['gehakt'] },
+  schijfjes: { label: 'aardappelproduct', foods: ['ovenfriet'] },
+  salade: { label: 'maaltijdsalade', foods: ['maaltijdsalade'] },
 };
 const famOf = (fid) => Object.keys(FAMILIES).find((k) => FAMILIES[k].foods.includes(fid)) || null;
 const shortName = (n) => String(n).replace(/^AH Biologisch /, 'AH Bio ').replace(/^AH Excellent /, 'AH ');
@@ -320,13 +338,17 @@ function addFamilyQuestions(d) {
     keys.forEach((k) => covered.add(k));
     const opts = bought.slice(0, 4);
     const said = new Set(items.flatMap((i) => tokens(i.name)));
-    const explicit = opts.findIndex((p) => tokens(p.n).some((w) => said.has(w) && !FAMILIES[fam].foods.some((f) => normalize(FOODS[f]?.name || '').includes(w))));
+    const named = items.find((i) => i.product)?.product;
+    const at = bought.findIndex((p) => p.n === named);
+    if (at >= 4) opts[3] = bought[at];
+    const explicit = named && at >= 0 ? opts.findIndex((p) => p.n === named) : opts.findIndex((p) => tokens(p.n).some((w) => said.has(w) && !FAMILIES[fam].foods.some((f) => normalize(FOODS[f]?.name || '').includes(w))));
     const pref = prefs['fam:' + fam]?.label;
     let pre = explicit >= 0 ? explicit : opts.findIndex((p) => p.n === pref);
     if (pre < 0) pre = 0;
-    // Vallen alle gekochte varianten in dezelfde Schijf-status, dan maakt de keuze voor het advies niet uit: kies zonder vraag.
+    // Alleen vragen als het verschil maakt of het product meetelt (rood of niet) en het product nog niet genoemd is.
     const grp = kidGrp(kids[0], d.date);
-    if (new Set(opts.map((p) => stOf(p.f, grp, p.n))).size === 1) { for (const it of items) { it.food_id = opts[pre].f; it.product = opts[pre].n; } continue; }
+    if (items.every((i) => i.product)) continue;
+    if (new Set(opts.map((p) => stOf(p.f, grp, p.n) === 'uit')).size === 1) { for (const it of items) if (!it.product) { it.food_id = opts[pre].f; it.product = opts[pre].n; } continue; }
     const options = opts.map((p, i) => ({ label: shortName(p.n), food_id: p.f, product: p.n, grams: null, add: [], top: i === 0 }));
     options.push({ label: 'Iets anders', food_id: null, product: null, grams: null, add: [], keep: true });
     fresh.push({ id: 'f_' + fam, fam, text: `Welke ${FAMILIES[fam].label} was het?`, item_keys: keys, remember: '', answer: pre, options });
@@ -363,8 +385,8 @@ function ageText(k) { const a = ageYears(k.birth, today); return a === null ? 'l
 function prompt(text, date) {
   const list = Object.values(FOODS).filter((f) => f.st !== 'neutraal' && f.st !== 'geen').map((f) => `${f.id} | ${f.name} | ${f.vak} | ${f.st}`).join('\n');
   const known = Object.entries(prefs).map(([term, p]) => `- "${term}" = ${p.food_id} (${p.label})`).join('\n') || '(nog geen)';
-  const bought = products.filter((p) => FOODS[p.f] && !['geen', 'neutraal'].includes(FOODS[p.f].st)).slice(0, 150)
-    .map((p) => `- ${p.n} = ${p.f}`).join('\n') || '(onbekend)';
+  const bought = products.filter((p) => FOODS[p.f] && !['geen', 'neutraal'].includes(FOODS[p.f].st)).slice(0, 300)
+    .map((p) => `- ${p.n} = ${p.f} (${ { in: 'in', geel: 'bijna', uit: 'uit' }[stOf(p.f, kidGrp(kids[0], date), p.n)] || '?'})`).join('\n') || '(onbekend)';
   return `Je zet een vrije beschrijving van wat jonge kinderen aten om naar gestructureerde data voor een voedingslogboek.
 
 Kinderen: ${kids.map((k) => `${k.id} = ${k.name} (${ageText(k)})`).join(', ')}
@@ -376,7 +398,7 @@ ${list}
 Bekende antwoorden van dit gezin (gebruik deze en stel er dan geen vraag over):
 ${known}
 
-Producten die dit gezin koopt, met food_id (meest gekocht eerst):
+Producten die dit gezin koopt, met food_id en oordeel (meest gekocht eerst):
 ${bought}
 
 Regels:
@@ -384,13 +406,13 @@ Regels:
 2. Elk ingrediënt apart, ook smeersel en beleg. "2 boterhammen, 1 met boter en 1 met pindakaas" wordt: brood 2 sneden, boter 1 boterham besmeerd, pindakaas 1 boterham besmeerd.
 3. Kies per ingrediënt het best passende food_id uit de lijst; nooit een id buiten de lijst.
 4. Schat grams (ml voor drinken, aantal voor ei) voor een kind van deze leeftijd: snee brood 35, smeersel 5 per boterham, pindakaas of notenpasta 10 per boterham, plakje kaas 15, plakje vleeswaren 11, opscheplepel 50, stuk fruit 100, mandarijn 60, beker 150, plak cake 25. Zet in qty hoe je het zou zeggen ("2 sneden", "1 boterham besmeerd").
-5. Koppel algemene woorden (boterham, kaas, melk, yoghurt, pindakaas, boter) aan de gekochte producten hierboven. Past er één product, of vallen alle passende producten in dezelfde Schijf-status, kies dat dan zonder vraag. Vraag alleen als passende gekochte producten verschillend zijn ingedeeld, en noem die producten dan als antwoordopties.
+5. Koppel algemene woorden (boterham, kaas, melk, yoghurt, pindakaas, boter) aan de gekochte producten hierboven. Past er één product, of vallen alle passende producten in dezelfde Schijf-status, kies dat dan zonder vraag. Vraag alleen als passende gekochte producten verschillend zijn ingedeeld, en noem die producten dan als antwoordopties. Verwijst een item duidelijk naar één gekocht product, zet dan de exacte productnaam in "product"; laat "product" anders weg.
 6. Stel een vraag alleen als het antwoord de indeling in of buiten de Schijf verandert (welk brood, boter of margarine, welke pindakaas, puree zelfgemaakt of uit een pakje, welk merkproduct), of als de hoeveelheid van een hoofdbestanddeel onbekend is (vis, vlees, groente, aardappel, pasta, rijst, of fruit dat gedeeld lijkt). Vraag nooit naar de hoeveelheid smeersel of beleg. Eén vraag per onduidelijk product, ook als het vaker voorkomt. Hooguit 6 vragen.
 7. Elke vraag heeft 2 tot 5 korte antwoordopties. Een optie zet food_id en/of grams voor de items in item_keys. Geef bij productvragen een korte "remember"-term (bijv. "brood", "boter", "pindakaas") zodat het antwoord onthouden kan worden.
 8. Wordt er geen drinken genoemd, voeg dan een vraag toe met id "drinken", lege item_keys, en opties met "add": een lijst van {"name","food_id","grams"} die bij elk genoemd kind als drinken worden toegevoegd (bijv. water, halfvolle melk, beide, sap), plus een optie "Weet ik niet" zonder add.
 
 Antwoord met alleen JSON in precies deze vorm:
-{"meals":[{"kid":"k1","moment":"ontbijt","items":[{"key":"i1","name":"boterham","food_id":"brood_onbekend","grams":70,"qty":"2 sneden"}]}],
+{"meals":[{"kid":"k1","moment":"ontbijt","items":[{"key":"i1","name":"boterham","food_id":"brood_onbekend","grams":70,"qty":"2 sneden"},{"key":"i2","name":"hummus","food_id":"hummus","product":"<exacte naam uit de lijst>","grams":10,"qty":"1 boterham besmeerd"}]}],
  "questions":[{"id":"q1","text":"Welk brood was het?","item_keys":["i1"],"remember":"brood","options":[{"label":"Volkoren","food_id":"brood_volkoren"},{"label":"Wit","food_id":"brood_wit"}]}]}
 
 Tekst:
@@ -403,7 +425,7 @@ function validate(r) {
     moment: MOMENT[m.moment] ? m.moment : null,
     items: (Array.isArray(m.items) ? m.items : []).map((it) => ({
       key: String(it.key || Math.random()), name: String(it.name || '').slice(0, 80),
-      food_id: FOODS[it.food_id] ? it.food_id : '?', grams: Math.max(0, Number(it.grams) || 0), qty: String(it.qty || '').slice(0, 40),
+      food_id: prodOf(it.product)?.f || (FOODS[it.food_id] ? it.food_id : '?'), product: prodOf(it.product)?.n || '', grams: Math.max(0, Number(it.grams) || 0), qty: String(it.qty || '').slice(0, 40),
     })).filter((it) => it.name),
   })).flatMap((m) => (m.kid ? [m] : kids.map((k) => ({ ...m, kid: k.id, items: m.items.map((i) => ({ ...i })) }))));
   const questions = (Array.isArray(r?.questions) ? r.questions : []).slice(0, 7).map((q) => ({
@@ -471,7 +493,7 @@ function rowButton(row, grp, onClick) {
   const own = ownOf(row.product);
   if (own) t.lastChild.textContent += ' · eigen oordeel';
   b.append(el('i', 'dot ' + dotFor(row.food, grp, row.product)), t, el('span', 'amt', amountText(row)), el('span', 'chev', '›'));
-  b.setAttribute('aria-label', `${row.name}, ${f.name}, ${amountText(row)}. Wijzig`);
+  b.setAttribute('aria-label', `${row.name}, ${f.name}, ${ST_TEXT[stOf(row.food, grp, row.product)] || ''}, ${amountText(row)}. Wijzig`);
   b.onclick = onClick;
   return b;
 }
@@ -580,7 +602,7 @@ function renderQuick() {
     const b = el('button', 'chip quick', momentLabel(m)); b.type = 'button';
     b.onclick = () => {
       const docs = prev.filter((d) => (d.data().moment ?? null) === m);
-      draft = { meals: docs.map((d) => ({ kid: d.data().kid, moment: m, items: (d.data().items || []).map((it, i) => ({ key: `c_${d.id}_${i}`, name: it.name, food_id: it.food, grams: it.grams, qty: it.qty || '' })) })),
+      draft = { meals: docs.map((d) => ({ kid: d.data().kid, moment: m, items: (d.data().items || []).map((it, i) => ({ key: `c_${d.id}_${i}`, name: it.name, food_id: it.food, product: it.product || '', grams: it.grams, qty: it.qty || '' })) })),
         questions: [], text: '', date: day, edits: {}, extra: [] };
       renderReview(); renderQuick(); $('review').scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
@@ -611,9 +633,8 @@ function renderDay() {
 const MINI = [['groente', 'Groente'], ['fruit', 'Fruit'], ['brood', 'Brood'], ['zuivel', 'Zuivel'], ['dranken', 'Drinken']];
 function renderKidSums() {
   const box = $('kidsums'); box.replaceChildren(); box.hidden = !kids.length;
-  const S = buildState();
   for (const k of kids) {
-    const grp = kidGrp(k, day); const st = dayStats(S, k.id, day, grp); const norms = NORMS[grp] || {};
+    const grp = kidGrp(k, day); const S = buildState(grp); const st = dayStats(S, k.id, day, grp); const norms = NORMS[grp] || {};
     const w = el('div', 'kidsum'); const kh = el('div', 'kh'); kh.append(el('h2', null, k.name));
     const flags = el('div', 'chips'); const f = dayFlags[`${day}_${k.id}`] || {};
     const flag = (key, label) => {
@@ -657,18 +678,27 @@ function renderSheet() {
   box.append(h, el('p', 'fine', momentLabel(s.row.moment)));
   const f = food(s.food);
   const cur = el('div', 'cur'); const ct = el('span', 'n'); ct.style.flex = '1';
-  const vc = statusFor(f, grp), own = ownOf(s.product);
+  const st = judged(s.food, grp, s.product), own = ownOf(s.product), pa = prodOf(s.product)?.a;
   ct.append(el('strong', null, f.id === '?' ? 'Niet herkend' : f.name),
-    el('div', 'fine', `Voedingscentrum: ${({ in: 'in de Schijf van Vijf', uit: 'buiten de Schijf van Vijf', '?': 'onzeker, hangt af van het etiket' }[vc] || '')}${f.swap && vc === 'uit' && !own ? `. ${f.swap}` : ''}`));
-  if (own) ct.append(el('div', 'fine', `Jullie oordeel: telt als ${own === 'in' ? 'in' : 'buiten'} de Schijf${stOf(s.food, grp, s.product) !== own ? ' (voor 1–3 jaar telt dit toch niet mee)' : ''}`));
+    el('div', 'fine', `${({ in: 'Groen: in de Schijf van Vijf', geel: 'Geel: bijna, kleine afwijking; telt mee', uit: 'Rood: buiten de Schijf van Vijf', '?': 'Nog niet beoordeeld: hangt af van het etiket' }[st] || '')}${!pa && f.swap && st === 'uit' && !own ? `. ${f.swap}` : ''}`));
+  if (pa) {
+    ct.append(el('div', 'fine', `Reden, per 100 g: ${pa.w}.`));
+    if (grp === '1-3' && f.w13 === 'kaas13') ct.append(el('div', 'fine', W13.kaas13));
+    const src = el('div', 'fine', `Op basis van ${pa.src === 'ah' ? 'de productpagina op ah.nl' : basisText(pa)}`);
+    if (srcUrl(pa)) { const l = el('a', null, 'Open Food Facts'); l.href = srcUrl(pa); l.target = '_blank'; l.rel = 'noopener'; l.style.color = 'var(--accent)'; src.append(' · ', l); } else if (pa.b === 'v') src.append(' · Open Food Facts');
+    ct.append(src);
+  }
+  if (own) ct.append(el('div', 'fine', `Jullie oordeel gaat voor: ${({ in: 'groen', geel: 'geel', uit: 'rood' })[own]}.`));
   cur.append(el('i', 'dot ' + dotFor(s.food, grp, s.product)), ct); box.append(cur);
-  if (s.product && products.some((p) => p.n === s.product)) {
-    const ob = el('div', 'stackv'); ob.style.gap = '8px'; ob.append(el('h3', null, `Hoe telt ${shortName(s.product)} voor jullie?`));
+  if (prodOf(s.product)) {
+    const ob = el('div', 'stackv'); ob.style.gap = '8px'; ob.append(el('h3', null, `Jullie oordeel over ${shortName(s.product)}`));
     const ch = el('div', 'chips');
-    for (const [v, label] of [[null, 'Volg Voedingscentrum'], ['in', 'Telt als in de Schijf'], ['uit', 'Telt als buiten']]) {
-      const b = el('button', 'chip', label); b.type = 'button'; b.setAttribute('aria-pressed', String((own || null) === v));
+    for (const [v, label, c] of [[null, 'Volg beoordeling'], ['in', 'Groen', 'in'], ['geel', 'Geel', 'geel'], ['uit', 'Rood', 'uit']]) {
+      const b = el('button', 'chip'); b.type = 'button'; b.setAttribute('aria-pressed', String((own || null) === v));
+      if (c) { const d = el('i', 'dot ' + c); d.style.display = 'inline-block'; d.style.marginRight = '6px'; b.append(d); }
+      b.append(label);
       b.onclick = async () => {
-        const next = products.map((p) => (p.n === s.product ? (() => { const q = { ...p }; if (v) q.own = v; else delete q.own; return q; })() : p));
+        const next = products.map((p) => { if (p.n !== s.product) return p; const q = { ...p }; if (v) q.own = v; else delete q.own; return q; });
         try { await db.doc('config/products').set({ items: next, updated: new Date().toISOString() }); products = next; renderSheet(); renderDay(); renderReview(); } catch { b.textContent = 'Opslaan mislukt'; }
       };
       ch.append(b);
@@ -761,13 +791,20 @@ async function applySheet() {
 }
 
 // ---------- Inzichten ----------
-function buildState() {
+const ownFoods = new Map();
+// Elk gelogd item krijgt de status die voor deze leeftijdsgroep geldt, met de reden erbij.
+function buildState(grp) {
   const S = { meals: [], partial: {}, vitd: {}, custom: [] };
-  const ownIds = new Map();
+  const seen = new Set();
   const fid = (i) => {
-    const own = ownOf(i.product); if (!own) return i.food;
-    const id = `own:${i.food}:${own}`;
-    if (!ownIds.has(id)) { ownIds.set(id, 1); S.custom.push({ ...food(i.food), id, st: own }); }
+    const f = getFood(i.food, []), st = stOf(i.food, grp, i.product);
+    if (st === statusFor(f, grp) && !prodOf(i.product)?.a) return i.food;
+    const id = `own:${i.food}:${st}:${prodOf(i.product) ? i.product : ''}`;
+    if (!seen.has(id)) {
+      seen.add(id);
+      const c = { ...f, id, base: i.food, st, out13: false, product: prodOf(i.product) ? i.product : '', why: ownOf(i.product) ? 'eigen oordeel' : prodOf(i.product)?.a?.w || '' };
+      ownFoods.set(id, c); S.custom.push(c);
+    }
     return id;
   };
   for (const d of mealDocs) {
@@ -793,7 +830,7 @@ function renderInsight() {
   const k = kids.find((x) => x.id === insightKid);
   const grp = kidGrp(k);
   if (!grp) { box.append(el('p', 'note', `Geen norm beschikbaar voor ${k.name}. Controleer de geboortemaand onder Instellingen.`)); return; }
-  const S = buildState();
+  const S = buildState(grp);
   const a = assessWeek(S, k.id, today, grp, period);
   if (!a.loggedDays) { box.append(el('p', 'note', `Nog geen invoer voor ${k.name} in deze periode.`)); return; }
   box.append(el('p', 'note', `${a.loggedDays} van ${period} dagen ingevoerd, waarvan ${a.fullDays} volledig. Per-daggroepen zijn het gemiddelde over de volledige dagen.`));
@@ -838,12 +875,13 @@ function renderInsight() {
     items.push({ f, st, g, m: m.m, n: it.n });
   }
   const cnt = (fn) => items.filter(fn).length;
-  const nIn = cnt((x) => x.st === 'in'), nOut = cnt((x) => x.st === 'uit'), nQ = cnt((x) => x.st === '?');
+  const nIn = cnt((x) => x.st === 'in'), nGeel = cnt((x) => x.st === 'geel'), nOut = cnt((x) => x.st === 'uit'), nQ = cnt((x) => x.st === '?');
   const stack = (parts) => { const s = el('div', 'stack'); const tot = parts.reduce((t, p) => t + p[0], 0) || 1; for (const [v, c] of parts) { const i = el('i'); i.style.width = `${(v / tot) * 100}%`; i.style.background = `var(${c})`; s.append(i); } return s; };
   const legend = (parts) => { const l = el('div', 'legend'); for (const [label, c] of parts) { const s = el('span'); const sw = el('i', 'sw'); sw.style.background = `var(${c})`; s.append(sw, document.createTextNode(label)); l.append(s); } return l; };
   const pct = (v, t) => `${Math.round((v / (t || 1)) * 100)}%`;
-  ratio.append(el('strong', null, `${pct(nIn, items.length)} van wat ${k.name} at, stond in de Schijf van Vijf`));
-  ratio.append(stack([[nIn, '--ok'], [nQ, '--twijfel'], [nOut, '--uit']]), legend([[`In ${nIn}`, '--ok'], [`Onzeker ${nQ}`, '--twijfel'], [`Buiten ${nOut}`, '--uit']]));
+  ratio.append(el('strong', null, `${pct(nIn, items.length)} in de Schijf van Vijf, ${pct(nGeel, items.length)} bijna`));
+  const parts = [[nIn, '--ok', 'In'], [nGeel, '--geel', 'Bijna'], [nOut, '--uit', 'Buiten'], [nQ, '--grijs', 'Niet beoordeeld']].filter((p) => p[0]);
+  ratio.append(stack(parts), legend(parts.map(([n, c, l]) => [`${l} ${n}`, c])));
   ratio.append(el('p', 'fine', 'Geteld per ingevoerd product, niet per gram.'));
   const mom = el('div'); mom.append(el('strong', null, 'Buiten de Schijf per moment'));
   for (const key of [...ORDER, null]) {
@@ -866,7 +904,8 @@ function renderInsight() {
   if (a.out.length) {
     const top = el('div'); top.append(el('strong', null, 'Vaakst buiten de Schijf'));
     for (const e of a.out.slice(0, 5)) {
-      const r = el('div', 'grow'); const gt = el('div', 'gt'); gt.append(el('span', null, [...e.labels].slice(0, 2).join(', ')), el('span', null, `${e.n}×`)); r.append(gt);
+      const r = el('div', 'grow'); const gt = el('div', 'gt'); gt.append(el('span', null, e.food.product ? shortName(e.food.product) : [...e.labels].slice(0, 2).join(', ')), el('span', null, `${e.n}×`)); r.append(gt);
+      if (e.food.why) r.append(el('p', 'fine', `Reden: ${e.food.why}.`));
       if (e.food.swap) r.append(el('p', 'fine', e.food.swap));
       top.append(r);
     }
@@ -883,11 +922,11 @@ function renderInsight() {
     const q = qi.value.trim(); if (!q || !sample) return;
     askCtl?.abort(); askCtl = new AbortController(); qb.disabled = true; ans.textContent = 'Claude denkt na…';
     const log = S.meals.filter((m) => a.dates.includes(m.d)).sort((x, y) => x.d.localeCompare(y.d) || rank(x.m) - rank(y.m))
-      .map((m) => { const its = m.it.filter((i) => i.a[k.id]); if (!its.length) return ''; return `${m.d} ${MOMENT[m.m] || 'overig'}: ` + its.map((i) => `${i.n} (${food(i.f).name}, ${numNl(i.a[k.id])} ${unitOf(i.f)}, ${statusFor(food(i.f), grp)})`).join('; '); })
+      .map((m) => { const its = m.it.filter((i) => i.a[k.id]); if (!its.length) return ''; return `${m.d} ${MOMENT[m.m] || 'overig'}: ` + its.map((i) => `${i.n} (${food(i.f).name}, ${numNl(i.a[k.id])} ${unitOf(i.f)}, ${statusFor(food(i.f), grp)}${food(i.f).why ? ': ' + food(i.f).why : ''})`).join('; '); })
       .filter(Boolean).join('\n');
     const norm = a.rows.map((r) => { const g = GROUPS.find((x) => x.id === r.id); return `${g.label}: gemeten ${r.value === null ? '-' : numNl(r.value)} ${g.unit} ${g.period === 'day' ? 'gemiddeld per dag' : 'gemiddeld per week'}, norm ${norms[r.id] ? norms[r.id].join('-') : '-'}`; }).join('\n');
     try {
-      await sample(`Je beantwoordt een vraag van een ouder over wat hun kind ${k.name} (${ageText(k)}) at. Gebruik alleen de gegevens hieronder. Antwoord in het Nederlands, kort en concreet (hooguit 6 zinnen of een korte lijst). Zeg het als de gegevens te weinig zijn voor een antwoord. Geef geen medisch advies. "in/uit/?" betekent in of buiten de Schijf van Vijf of onzeker.
+      await sample(`Je beantwoordt een vraag van een ouder over wat hun kind ${k.name} (${ageText(k)}) at. Gebruik alleen de gegevens hieronder. Antwoord in het Nederlands, kort en concreet (hooguit 6 zinnen of een korte lijst). Zeg het als de gegevens te weinig zijn voor een antwoord. Geef geen medisch advies. "in/geel/uit/?" betekent in de Schijf van Vijf, bijna (kleine afwijking), buiten de Schijf, of niet beoordeeld; de reden staat er per 100 g achter.
 
 Periode: ${a.dates[0]} t/m ${a.dates.at(-1)} (${a.loggedDays} dagen ingevoerd, ${a.fullDays} volledig)
 Normen Voedingscentrum (${AGE_LABEL[grp]}) en gemeten waarden:
@@ -934,13 +973,14 @@ $('saveKids').onclick = async () => {
 };
 function renderProducts() {
   const food = products.filter((p) => FOODS[p.f]?.st !== 'geen');
-  $('prodSummary').textContent = products.length ? `${food.length} voedingsproducten bekend.` : 'Nog geen boodschappen bekend.';
+  $('prodSummary').textContent = products.length ? `${food.length} voedingsproducten bekend, waarvan ${food.filter((p) => p.a).length} beoordeeld op ingrediënten en voedingswaarden.` : 'Nog geen boodschappen bekend.';
   const box = $('prodList'); box.replaceChildren();
   for (const p of food) {
-    const r = el('div', 'it'); const t = el('span', 'n'); t.append(el('span', null, p.n), el('small', null, `${FOODS[p.f]?.name || 'Niet herkend'} · ${p.c}× gekocht`));
+    const r = el('div', 'it'); const t = el('span', 'n'); t.append(el('span', null, p.n), el('small', null, `${FOODS[p.f]?.name || 'Niet herkend'} · ${p.c}× gekocht${p.own ? ' · eigen oordeel' : ''}`));
+    if (p.a) t.append(el('small', null, p.a.w));
     const x = el('button', 'x', '×'); x.setAttribute('aria-label', `${p.n} verwijderen`);
     x.onclick = async () => { try { await db.doc('config/products').set({ items: products.filter((q) => q !== p), updated: new Date().toISOString() }); } catch { /* blijft staan */ } };
-    r.append(el('i', 'dot ' + dotFor(p.f, '4-9')), t, x); box.append(r);
+    r.append(el('i', 'dot ' + dotFor(p.f, kidGrp(kids[0]), p.n)), t, x); box.append(r);
   }
 }
 $('prodAdd').onclick = async () => {
@@ -966,7 +1006,7 @@ function renderPrefs() {
     const r = el('div', 'it'); const t = el('span', 'n'); t.append(el('span', null, term.startsWith('fam:') ? `Meestal ${FAMILIES[term.slice(4)]?.label || term.slice(4)}` : term), el('small', null, `${shortName(p.label)} · ${food(p.food_id).name}`));
     const x = el('button', 'x', '×'); x.setAttribute('aria-label', `${term} vergeten`);
     x.onclick = async () => { const next = { ...prefs }; delete next[term]; try { await db.doc('config/prefs').set({ items: next }); } catch { /* blijft staan */ } };
-    r.append(el('i', 'dot ' + dotFor(p.food_id, '4-9')), t, x); box.append(r);
+    r.append(el('i', 'dot ' + dotFor(p.food_id, kidGrp(kids[0]), p.label)), t, x); box.append(r);
   }
 }
 $('normVersion').textContent = `Normen: ${NORM_VERSION}.`;

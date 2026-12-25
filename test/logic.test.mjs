@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ageGroup, addDays, dayStats, assessWeek, advise, statusFor } from '../logic.js';
-import { FOODS } from '../foods.js';
+import { FOODS, getFood } from '../foods.js';
 import { blank, migrateV1, fromBackup } from '../store.js';
 
 test('leeftijdsgroep', () => {
@@ -100,3 +100,23 @@ test('migratie van versie 1', () => {
   assert.equal(S.vitd['2026-11-24|a'], 1);
   assert.equal(fromBackup(v1).meals.length, 5);
 });
+
+// ---------- Geel: bijna, kleine afwijking ----------
+{
+  const base = getFood('pindakaas', []);
+  const mk = (st, why) => ({ ...base, id: 'own:pindakaas:' + st, base: 'pindakaas', st, why });
+  const S = (st, why) => ({ meals: [{ id: 'm', d: '2026-01-05', m: 'lunch', it: [{ f: 'own:pindakaas:' + st, n: 'pindakaas', a: { k: 10 } }] }], partial: {}, vitd: {}, custom: [mk(st, why)] });
+  test('geel telt mee voor de groep en niet als buiten de Schijf', () => {
+    const d = dayStats(S('geel'), 'k', '2026-01-05', '4-9');
+    assert.equal(d.t.noten, 10); assert.equal(d.out.length, 0); assert.equal(d.geel.length, 1); assert.equal(d.unsure.length, 0);
+  });
+  test('rood telt niet mee en suiker staat in de reden van de tip, boven een zoutreden', () => {
+    const prio = (why) => advise(assessWeek(S('uit', why), 'k', '2026-01-05', '4-9'), '4-9').find((x) => x.kind === 'swap' || x.group === 'noten');
+    assert.equal(dayStats(S('uit'), 'k', '2026-01-05', '4-9').t.noten, undefined);
+    assert.ok(prio('suiker toegevoegd (10 g suiker)').prio >= prio('zout toegevoegd (2 g)').prio);
+  });
+  test('geel geeft hooguit een rustige tip onderaan', () => {
+    const adv = advise(assessWeek(S('geel'), 'k', '2026-01-05', '4-9'), '4-9');
+    assert.equal(adv.at(-1).kind, 'geel');
+  });
+}

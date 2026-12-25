@@ -34,10 +34,10 @@ const NORM_IDS = new Set(GROUPS.map((g) => g.id));
 export const UNDER = 0.8, OVER = 1.25; // marges van de app rond de richtlijn
 
 // Alles wat een kind op één dag at, opgeteld.
-// Producten buiten de Schijf tellen niet mee voor hun groep. Vlees en rood vlees tellen altijd mee
+// Producten buiten de Schijf tellen niet mee voor hun groep; 'geel' (bijna, kleine afwijking) wel. Vlees en rood vlees tellen altijd mee
 // voor de bovengrens, ook bewerkt vlees (keuze van de app: de grens is bedoeld om vlees te beperken).
 export function dayStats(S, childId, date, grp) {
-  const t = {}, out = [], unsure = [], warns = [], variety = new Set();
+  const t = {}, out = [], geel = [], unsure = [], warns = [], variety = new Set();
   let items = 0, treats = 0, zoet = 0, dag = 0, week = 0;
   const snackMeals = new Set();
   for (const meal of S.meals) {
@@ -54,11 +54,15 @@ export function dayStats(S, childId, date, grp) {
         t.vlees = (t.vlees || 0) + g;
         if (food.red) t.roodvlees = (t.roodvlees || 0) + g;
       }
-      if (st === 'in' || st === '?') {
+      if (st === 'in' || st === 'geel' || st === '?') {
         if (food.vak !== 'vlees' && NORM_IDS.has(food.vak)) t[food.vak] = (t[food.vak] || 0) + g;
         if (food.drink) t.dranken = (t.dranken || 0) + g;
         if (st === '?') unsure.push({ food, label, g });
-        if ((food.vak === 'groente' || food.vak === 'fruit') && st === 'in') variety.add(`${food.vak}:${food.id === food.vak ? label.toLowerCase() : food.id}`);
+        if (st === 'geel') geel.push({ food, label, g });
+        if ((food.vak === 'groente' || food.vak === 'fruit') && st !== '?') {
+          const fid = food.base || food.id;
+          variety.add(`${food.vak}:${fid === food.vak ? label.toLowerCase() : fid}`);
+        }
       } else {
         out.push({ food, label, g });
       }
@@ -70,7 +74,7 @@ export function dayStats(S, childId, date, grp) {
       if (meal.m === 'tussen') snackMeals.add(meal.id);
     }
   }
-  return { t, out, unsure, warns, variety, items, treats, zoet, dag, week, snacks: snackMeals.size };
+  return { t, out, geel, unsure, warns, variety, items, treats, zoet, dag, week, snacks: snackMeals.size };
 }
 
 // Beoordeling over `days` dagen t/m endDate (standaard 7). Dagnormen: gemiddelde over volledig ingevulde dagen.
@@ -109,7 +113,7 @@ export function assessWeek(S, childId, endDate, grp, days = 7) {
   const variety = new Set(dayList.flatMap((x) => [...x.variety]));
   return {
     rows, dates, days, perWeek, fullDays: full.length, loggedDays: dayList.filter((x) => x.items).length,
-    out: agg('out'), unsure: agg('unsure'), warns: agg('warns'),
+    out: agg('out'), geel: agg('geel'), unsure: agg('unsure'), warns: agg('warns'),
     treats: sum('treats') * perWeek, zoet: sum('zoet'), weekkeuze: sum('week') * perWeek,
     snacksPerDay: full.length ? sum('snacks', full) / full.length : 0,
     groenteSoorten: [...variety].filter((v) => v.startsWith('groente:')).length,
@@ -174,11 +178,18 @@ export function advise(a, grp) {
   }
   for (const e of a.out) {
     if (usedOut.has(e.food.id) || !e.food.swap || e.food.treat || e.food.zoet) continue;
-    list.push({ prio: 30 + Math.min(e.n, 5) * 2, kind: 'swap', title: `Buiten de Schijf: ${names(e)}${e.n > 1 ? ` (${e.n}×)` : ''}`, text: e.food.swap, src: 'criteria' });
+    // Toegevoegde suiker weegt zwaarder dan zout of vet.
+    const sugar = /suiker toegevoegd/.test(e.food.why || '');
+    list.push({ prio: 30 + Math.min(e.n, 5) * 2 + (sugar ? 12 : 0), kind: 'swap', title: `Buiten de Schijf: ${names(e)}${e.n > 1 ? ` (${e.n}×)` : ''}`,
+      text: `${e.food.why ? `Reden: ${e.food.why}. ` : ''}${e.food.swap}`, src: 'criteria' });
+  }
+  if (a.geel?.length) {
+    list.push({ prio: 10, kind: 'geel', title: `Bijna goed: ${a.geel.slice(0, 4).map(names).join(', ')}`,
+      text: 'Kleine afwijking, vooral op zout of vet. Deze producten tellen gewoon mee.', src: 'criteria' });
   }
   if (a.unsure.length) {
     list.push({ prio: 20, kind: 'unsure', title: `Onzeker of het in de Schijf staat: ${a.unsure.slice(0, 4).map(names).join(', ')}`,
-      text: 'Controleer het etiket of zoek het op in de Kies Ik Gezond?-app. Pas daarna de indeling aan onder Producten.', src: 'watstaat' });
+      text: 'Controleer het etiket of zoek het op in de Kies Ik Gezond?-app. Pas daarna het oordeel van het product aan.', src: 'watstaat' });
   }
   if (a.fullDays >= 4 && a.groenteSoorten < (a.days > 7 ? 5 : 3)) {
     list.push({ prio: 15, kind: 'variety', title: `${a.groenteSoorten} soort${a.groenteSoorten === 1 ? '' : 'en'} groente in ${a.days} dagen`,
