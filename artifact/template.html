@@ -282,6 +282,14 @@ details > summary { cursor: pointer; }
       <details><summary class="link">Bekijk lijst</summary><div id="prodList"></div></details>
     </section>
     <section class="card">
+      <h2>Streefwaarde drinken</h2>
+      <p class="note">Het Voedingscentrum noemt 1 liter per dag voor 1 t/m 3 jaar en 1,2–1,4 liter voor 4 t/m 9 jaar, inclusief melk. Hier kun je een lagere eigen streefwaarde kiezen; de score rekent daarmee.</p>
+      <select id="drinkSel" aria-label="Streefwaarde drinken">
+        <option value="100">Voedingscentrum (100%)</option><option value="90">90% daarvan</option><option value="80">80% daarvan</option><option value="75">75% daarvan</option><option value="70">70% daarvan</option><option value="60">60% daarvan</option>
+      </select>
+      <p class="fine" id="drinkNow"></p>
+    </section>
+    <section class="card">
       <h2>Onthouden antwoorden</h2>
       <p class="note">Antwoorden die de app onthoudt, zodat hij er niet opnieuw naar vraagt. Verwijder er een als hij niet meer klopt.</p>
       <div id="prefList"></div>
@@ -918,6 +926,14 @@ function buildState(grp) {
   return S;
 }
 
+// Eigen streefwaarde voor drinken: percentage van de norm van het Voedingscentrum (config/settings.drinkPct).
+const DRINK_BASE = Object.fromEntries(Object.entries(NORMS).map(([g, n]) => [g, [...n.dranken]]));
+function applyDrink(pct) {
+  for (const g of Object.keys(NORMS)) NORMS[g].dranken = DRINK_BASE[g].map((v) => Math.round((v * pct) / 100 / 50) * 50);
+  $('drinkSel').value = String(pct);
+  $('drinkNow').textContent = Object.keys(NORMS).map((g) => `${AGE_LABEL[g]}: ${[...new Set(NORMS[g].dranken)].map((v) => numNl(v)).join('–')} ml per dag`).join(' · ');
+}
+$('drinkSel').onchange = async () => { const pct = Number($('drinkSel').value); applyDrink(pct); renderDay(); try { await db.doc('config/settings').set({ drinkPct: pct }); } catch { /* blijft lokaal staan */ } };
 const openFolds = new Set();
 function section(title, hint) {
   if (hint === undefined) { const c = el('section', 'card'); c.append(el('h2', null, title)); return c; }
@@ -1273,6 +1289,7 @@ function refreshAll() {
     kidDraft = kids.length ? structuredClone(kids) : [{ id: 'k1', name: '', birth: '' }, { id: 'k2', name: '', birth: '' }];
     renderKidRows(); refreshAll();
   }, () => clearTimeout(timer));
+  db.doc('config/settings').onSnapshot((s) => { applyDrink(s.exists ? Number(s.data().drinkPct) || 100 : 100); renderDay(); if (!$('view-inzicht').hidden) renderInsight(); });
   db.doc('config/learn').onSnapshot((s) => { learn = s.exists ? s.data().notes || [] : []; renderLearn(); });
   db.doc('config/prefs').onSnapshot((s) => { prefs = s.exists ? s.data().items || {} : {}; renderPrefs(); });
   db.doc('config/products').onSnapshot((s) => { products = s.exists ? s.data().items || [] : []; renderProducts(); });
