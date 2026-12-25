@@ -891,6 +891,8 @@ function section(title) { const c = el('section', 'card'); c.append(el('h2', nul
 const FIBRE_BY_AGE = { 2: [12, 16], 3: [14, 17], 4: [15, 19], 5: [16, 20] };
 // Aanbevolen dagelijkse hoeveelheid (Voedingscentrum): ijzer 1-3 jaar 8 mg, 4-6 jaar 7 mg; calcium 1-3 jaar 450 mg, 4-10 jaar 800 mg.
 const ADH = { iron: (a) => (a >= 1 && a <= 3 ? 8 : a >= 4 && a <= 6 ? 7 : null), calcium: (a) => (a >= 1 && a <= 3 ? 450 : a >= 4 && a <= 10 ? 800 : null) };
+// Zout: richtwaarde op verzoek van de gebruiker (3 g bij 1-3 jaar, 4 g bij 4-6 jaar); cijfers van derden, niet aan de bron bevestigd.
+const SALT_MAX = (a) => (a >= 1 && a <= 3 ? 3 : a >= 4 && a <= 6 ? 4 : null);
 const fmtDM = (d) => new Date(d + 'T12:00').toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }).replace('.', '');
 const weekName = (w) => (w.current ? 'Deze week' : w.to === addDays(weekStart(today), -1) ? 'Vorige week' : `Week van ${fmtDM(w.from)}`);
 const pctTxt = (v) => `${Math.round(v * 100)}%`;
@@ -1036,7 +1038,7 @@ function renderInsight() {
         'Zo min mogelijk; de WHO adviseert hooguit 10% van de energie.', N.sugarTop),
       block('Vezel', `${numNl(N.fibre, 1)} g per dag · ${numNl(N.fibrePerMJ || 0, 1)} g per MJ`, N.fibrePerMJ == null ? null : N.fibrePerMJ >= 3,
         `Richtlijn 3,0–3,5 g per MJ${fr ? `; bij ${age} jaar is dat ongeveer ${fr[0]}–${fr[1]} g per dag` : ''}.`, N.fibreTop),
-      block('Zout', `${numNl(N.salt, 1)} g per dag`, null, 'Het Voedingscentrum noemt nu geen maximum in grammen voor kinderen (volwassenen: 6 g); het advies is geen zout toe te voegen. Zout uit de eigen keuken telt hier niet mee.', N.saltTop),
+      block('Zout', `${numNl(N.salt, 1)} g per dag` + (SALT_MAX(age) ? ` · richtwaarde hooguit ${SALT_MAX(age)} g` : ''), SALT_MAX(age) ? N.salt <= SALT_MAX(age) : null, (SALT_MAX(age) ? `Richtwaarde ${SALT_MAX(age)} g per dag bij ${age} jaar: eigen keuze, het Voedingscentrum noemt nu zelf geen maximum in grammen voor kinderen. ` : '') + 'Het advies is geen zout toe te voegen. Zout uit de eigen keuken telt hier niet mee.', N.saltTop),
       ...(ADH.iron(age) ? [block('IJzer', `${numNl(N.iron, 1)} mg per dag · ${pctTxt(N.iron / ADH.iron(age))} van de aanbevolen hoeveelheid`, N.iron >= ADH.iron(age) * 0.8, `Aanbevolen: ${ADH.iron(age)} mg per dag bij ${age} jaar.`, [])] : []),
       ...(ADH.calcium(age) ? [block('Calcium', `${numNl(Math.round(N.calcium / 10) * 10)} mg per dag · ${pctTxt(N.calcium / ADH.calcium(age))} van de aanbevolen hoeveelheid`, N.calcium >= ADH.calcium(age) * 0.8, `Aanbevolen: ${ADH.calcium(age)} mg per dag bij ${age} jaar.`, [])] : []),
     );
