@@ -7,7 +7,7 @@ const bundle = ['guidelines.js', 'foods.js', 'match.js', 'logic.js']
   .replace(/<\/script/gi, '<\\/script');
 const tpl = readFileSync(new URL('./template.html', import.meta.url), 'utf8');
 const page = tpl.replace('/*BUNDLE*/', () => bundle);
-const cut = page.indexOf('<main>');
+const cut = page.indexOf('<!--BODY-->');
 writeFileSync(process.argv[2] || 'kindervoeding.html', `<!DOCTYPE html>
 <html lang="nl">
 <head>

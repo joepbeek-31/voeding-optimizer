@@ -2,73 +2,123 @@
 <meta name="claude:search" content="Voedingslogboek voor jonge kinderen. Je typt of dicteert wat de kinderen aten; Claude zet het om in maaltijden per kind, en de pagina vergelijkt de intake met de Schijf van Vijf van het Voedingscentrum. Drie tabbladen: invoer, inzichten met tips en verhoudingen, en instellingen. Ook wel eetdagboek of kindervoeding-tracker.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-/* Layout: één kolom met drie tabbladen bovenaan (Invoer, Inzichten, Instellingen); kaarten voor invoer, vragen, resultaat en analyses. */
+/* Layout: groene kopband, daarna één kolom met dagkeuze, invoer, controle en de maaltijden van die dag; tabbalk onderaan binnen duimbereik; details in een paneel dat van onderen opschuift. */
 :root {
-  --bg: #F2F5F3; --surface: #FFFFFF; --ink: #15231E; --muted: #5A6963; --line: #D9E1DD;
-  --accent: #1E6B58; --on-accent: #FFFFFF; --accent-soft: #DCEDE7;
-  --ok: #2C7A4B; --ok-soft: #D9EEDF; --uit: #B2453A; --uit-soft: #F6DDD9; --twijfel: #A66A0C; --twijfel-soft: #F6E9CF;
+  --bg: #F3F6F4; --surface: #FFFFFF; --ink: #15231E; --muted: #58675F; --line: #DCE3DF;
+  --accent: #1E6B58; --accent-ink: #FFFFFF; --accent-soft: #DDEEE7; --band: #17503F; --band-ink: #F3F6F4;
+  --ok: #2C7A4B; --ok-soft: #D9EEDF; --uit: #B2453A; --uit-soft: #F7DFDB; --twijfel: #A66A0C; --twijfel-soft: #F6E9CF;
   --c1: #1E6B58; --c2: #3B82A6; --c3: #A66A0C; --c4: #B2453A;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #0E1614; --surface: #17211E; --ink: #E5EDE9; --muted: #98A8A1; --line: #2A3833;
-  --accent: #5FC4A8; --on-accent: #0E1614; --accent-soft: #1D3A32;
+  --accent: #5FC4A8; --accent-ink: #0E1614; --accent-soft: #1D3A32; --band: #10261F; --band-ink: #E5EDE9;
   --ok: #6CCB8E; --ok-soft: #1B3626; --uit: #EE8C80; --uit-soft: #3F211D; --twijfel: #E0AD55; --twijfel-soft: #3A2E15;
   --c1: #5FC4A8; --c2: #7DB8D6; --c3: #E0AD55; --c4: #EE8C80; color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #0E1614; --surface: #17211E; --ink: #E5EDE9; --muted: #98A8A1; --line: #2A3833;
-  --accent: #5FC4A8; --on-accent: #0E1614; --accent-soft: #1D3A32;
+  --accent: #5FC4A8; --accent-ink: #0E1614; --accent-soft: #1D3A32; --band: #10261F; --band-ink: #E5EDE9;
   --ok: #6CCB8E; --ok-soft: #1B3626; --uit: #EE8C80; --uit-soft: #3F211D; --twijfel: #E0AD55; --twijfel-soft: #3A2E15;
   --c1: #5FC4A8; --c2: #7DB8D6; --c3: #E0AD55; --c4: #EE8C80; color-scheme: dark }
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 var(--font);
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-main { max-width: 34rem; margin: 0 auto; padding-block: 14px 40px; display: flex; flex-direction: column; gap: 14px; }
-h1 { font-size: 1.35rem; margin: 0; }
-h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 6px 0 0; font-weight: 600; }
-.card h2 { margin: 0; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 var(--font); overflow-x: clip;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+body.locked { overflow: hidden; }
+.band { background: var(--band); color: var(--band-ink); margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))) calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
+  padding: 14px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); }
+.band > div { max-width: 36rem; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+.band h1 { font-size: 1.25rem; margin: 0; flex: 1; letter-spacing: -.01em; }
+.band .sub { font-size: .85rem; opacity: .8; }
+main { max-width: 36rem; margin: 0 auto; padding-block: 14px 24px; display: flex; flex-direction: column; gap: 14px; }
+h2 { font-size: 1rem; margin: 0; font-weight: 650; }
+h3 { font-size: .8rem; margin: 0; color: var(--muted); font-weight: 600; }
 p { margin: 0; }
 .note { color: var(--muted); font-size: .92rem; }
 .fine { color: var(--muted); font-size: .8rem; }
 .warn { color: var(--uit); font-size: .92rem; }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-textarea, input:not([type=checkbox]), select { font: inherit; color: inherit; width: 100%; min-width: 0; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
-textarea { resize: vertical; min-height: 130px; }
-input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+textarea, input:not([type=checkbox]), select { font: inherit; font-size: 16px; color: inherit; width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+textarea { resize: vertical; min-height: 96px; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.row > * { flex: 1 1 auto; }
+.row > .grow1 { flex: 1 1 auto; }
 button { font: inherit; color: inherit; cursor: pointer; }
-.btn { border: 0; background: var(--accent); color: var(--on-accent); padding: 12px 16px; border-radius: 12px; font-weight: 600; min-height: 46px; }
+.btn { border: 0; background: var(--accent); color: var(--accent-ink); padding: 12px 18px; border-radius: 12px; font-weight: 650; min-height: 46px; }
 .btn:disabled { opacity: .5; }
 .btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--line); }
 .btn.danger { background: transparent; color: var(--uit); border: 1px solid var(--line); }
-.btn.small { min-height: 38px; padding: 8px 12px; font-size: .9rem; }
-.link { border: 0; background: none; color: var(--accent); font-weight: 600; padding: 4px 0; min-height: 32px; }
+.btn.small { min-height: 40px; padding: 8px 14px; font-size: .92rem; }
+.btn.wide { flex: 1 1 auto; }
+.link { border: 0; background: none; color: var(--accent); font-weight: 600; padding: 6px 0; min-height: 36px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.tabs { display: flex; background: var(--line); border-radius: 12px; padding: 3px; gap: 3px; }
-.tabs button { flex: 1; min-width: 0; border: 0; background: transparent; padding: 9px 4px; border-radius: 9px; font-weight: 600; color: var(--muted); }
-.tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); }
+.daynav { display: flex; align-items: center; gap: 8px; }
+.daynav > div { flex: 1; text-align: center; display: flex; flex-direction: column; }
+.daynav strong { font-size: 1.15rem; }
+.daynav small { color: var(--muted); font-size: .85rem; }
+.round { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); font-size: 1.3rem; line-height: 1; flex: none; }
+.round:disabled { opacity: .3; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { border: 1px solid var(--line); background: var(--bg); padding: 8px 12px; border-radius: 99px; font-size: .92rem; min-height: 40px; }
+.chip { border: 1px solid var(--line); background: var(--bg); padding: 8px 14px; border-radius: 99px; font-size: .92rem; min-height: 40px; }
 .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
-.q { display: flex; flex-direction: column; gap: 8px; }
-.q + .q { border-top: 1px solid var(--line); padding-top: 12px; }
-.meal { display: flex; flex-direction: column; gap: 4px; }
-.meal + .meal { border-top: 1px solid var(--line); padding-top: 10px; }
-.mh { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
-.it { display: flex; align-items: center; gap: 8px; font-size: .95rem; }
-.it .n { flex: 1; min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; }
-.it small { color: var(--muted); font-size: .8rem; }
-.it input { width: 84px; flex: none; padding: 8px; text-align: right; }
+.chip.quick { background: var(--accent-soft); border-color: transparent; color: var(--ink); }
+.status { display: flex; align-items: center; gap: 10px; font-size: .92rem; color: var(--muted); }
+.spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: spin 1s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+.review { border-color: var(--accent); }
+.rh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.q { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: var(--twijfel-soft); }
+.q.done { background: var(--bg); }
+.q strong { font-weight: 600; }
+.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.opt { border: 1px solid var(--line); background: var(--surface); padding: 10px 12px; border-radius: 12px; min-height: 46px; text-align: left; font-size: .95rem; }
+.opt[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.moment { display: flex; flex-direction: column; }
+.moment + .moment { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 2px; }
+.mh { font-size: .8rem; color: var(--muted); font-weight: 650; padding-bottom: 2px; }
+.irow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 4px; border: 0; background: none; text-align: left; border-radius: 10px; }
+.irow:active { background: var(--bg); }
+.irow .n { flex: 1; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.irow .n small { color: var(--muted); font-size: .8rem; }
+.irow .amt { color: var(--muted); font-size: .85rem; text-align: right; font-variant-numeric: tabular-nums; max-width: 45%; }
+.irow .chev { color: var(--muted); font-size: 1.1rem; }
 .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--muted); }
 .dot.in { background: var(--ok); } .dot.uit { background: var(--uit); } .dot.twijfel { background: var(--twijfel); }
-.x { border: 0; background: none; color: var(--muted); font-size: 1.2rem; width: 36px; height: 36px; flex: none; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .8rem; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
-.day { font-weight: 600; font-size: .9rem; margin-top: 4px; }
-.toggle { display: flex; align-items: center; gap: 10px; font-size: .92rem; min-height: 36px; }
-.kidday { display: flex; flex-direction: column; gap: 2px; }
-.kidday + .kidday { border-top: 1px solid var(--line); padding-top: 8px; }
+.empty { text-align: center; padding: 22px 12px; color: var(--muted); }
+.kidsum { display: flex; flex-direction: column; gap: 8px; }
+.kidsum + .kidsum { border-top: 1px solid var(--line); padding-top: 10px; }
+.kh { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.minis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.mini { display: flex; flex-direction: column; gap: 4px; font-size: .72rem; color: var(--muted); }
+.mini i { display: block; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.mini i b { display: block; height: 100%; background: var(--twijfel); }
+.mini i b.ok { background: var(--ok); }
+.flag { border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 6px 12px; font-size: .82rem; min-height: 36px; color: var(--muted); }
+.flag[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 600; }
+.bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--surface); border-top: 1px solid var(--line); display: flex; justify-content: center;
+  padding: 6px max(12px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); }
+.bottom > div { display: flex; gap: 6px; width: 100%; max-width: 36rem; }
+.bottom button { flex: 1; border: 0; background: transparent; border-radius: 12px; min-height: 52px; font-weight: 650; color: var(--muted); font-size: .9rem; }
+.bottom button[aria-selected="true"] { background: var(--accent-soft); color: var(--ink); }
+.scrim { position: fixed; inset: 0; background: rgb(0 0 0 / .45); z-index: 20; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--surface); border-radius: 20px 20px 0 0; max-height: 88vh; overflow-y: auto; overscroll-behavior: contain;
+  padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.sheet > div { max-width: 36rem; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.sheet h2 { font-size: 1.15rem; }
+.cur { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg); }
+.alt { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 8px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; min-height: 46px; }
+.alt small { color: var(--muted); margin-left: auto; font-size: .8rem; }
+.qty { display: grid; grid-template-columns: minmax(0, 1fr) 44px 88px 44px; gap: 6px; align-items: center; }
+.qty input { text-align: center; padding: 9px 4px; font-variant-numeric: tabular-nums; }
+.qty .u { grid-column: 3; font-size: .75rem; color: var(--muted); text-align: center; margin-top: -4px; }
+.tabs { display: flex; background: var(--line); border-radius: 12px; padding: 3px; gap: 3px; }
+.tabs button { flex: 1; border: 0; background: transparent; padding: 9px 4px; border-radius: 9px; font-weight: 600; color: var(--muted); min-height: 40px; }
+.tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); }
+.it { display: flex; align-items: center; gap: 8px; font-size: .95rem; }
+.it .n { flex: 1; overflow-wrap: anywhere; display: flex; flex-direction: column; }
+.it small { color: var(--muted); font-size: .8rem; }
+.x { border: 0; background: none; color: var(--muted); font-size: 1.2rem; width: 40px; height: 40px; flex: none; }
 .tip { border-left: 4px solid var(--twijfel); padding: 2px 0 2px 12px; display: flex; flex-direction: column; gap: 3px; }
 .tip.warn, .tip.drink, .tip.treat, .tip.over { border-left-color: var(--uit); }
 .tip.unsure, .tip.variety, .tip.vitd { border-left-color: var(--muted); }
@@ -79,7 +129,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .grow + .grow { margin-top: 8px; }
 .gt { display: flex; justify-content: space-between; gap: 10px; font-size: .92rem; }
 .gt b { font-weight: 600; }
-.gt span { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gt span { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
 .bar { position: relative; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
 .bar b { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--muted); }
 .bar .band { position: absolute; top: 0; bottom: 0; min-width: 3px; background: var(--accent-soft); border-inline: 1px solid var(--accent); }
@@ -88,76 +138,89 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .stack i { display: block; height: 100%; }
 .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
 .answer { white-space: pre-wrap; font-size: .95rem; }
+.card > h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 650; }
+details > summary { cursor: pointer; }
 [hidden] { display: none !important; }
 </style>
+<style>.stackv{display:flex;flex-direction:column;gap:14px}</style>
 
+<!--BODY-->
+<header class="band"><div><h1>Kindervoeding</h1><span class="sub" id="sub"></span></div></header>
 <main>
-  <header class="row" style="justify-content:space-between"><h1>Kindervoeding</h1></header>
-  <nav class="tabs" role="tablist" aria-label="Onderdelen">
-    <button role="tab" data-tab="invoer" aria-selected="true">Invoer</button>
-    <button role="tab" data-tab="inzicht" aria-selected="false">Inzichten</button>
-    <button role="tab" data-tab="instel" aria-selected="false">Instellingen</button>
-  </nav>
   <p id="unavail" class="warn" hidden></p>
 
   <section id="setup" class="card" hidden>
     <h2>Welkom</h2>
-    <p class="note">Vul eerst je kinderen in onder Instellingen: naam (of bijnaam) en geboortemaand.</p>
-    <button class="btn" data-goto="instel">Naar Instellingen</button>
+    <p class="note">Vul eerst je kinderen in: naam (of bijnaam) en geboortemaand.</p>
+    <button class="btn" data-goto="instel">Kinderen invullen</button>
   </section>
 
-  <div id="view-invoer">
+  <div id="view-invoer" class="stackv">
+    <div class="daynav">
+      <button class="round" id="prevDay" aria-label="Vorige dag">‹</button>
+      <div><strong id="dayLabel">Vandaag</strong><small id="dayDate"></small></div>
+      <button class="round" id="nextDay" aria-label="Volgende dag">›</button>
+    </div>
+
     <section id="entry" class="card" hidden>
-      <label for="text"><h2>Wat hebben ze gegeten?</h2></label>
-      <textarea id="text" placeholder="Bijv. Wouter at 2 boterhammen voor ontbijt, 1 met margarine en 1 met pindakaas. Daarna een mandarijn."></textarea>
-      <p class="fine">Tip: tik op de microfoon van je toetsenbord om te dicteren.</p>
-      <div class="row"><input id="date" type="date" aria-label="Datum"><button class="btn" id="go">Verwerk</button></div>
-      <p id="status" class="note" hidden></p>
-      <button class="btn ghost" id="stop" hidden>Stop</button>
+      <label for="text" class="note" id="entryLabel">Wat hebben ze gegeten? Typ of dicteer, ook meerdere momenten tegelijk.</label>
+      <textarea id="text" placeholder="Bijv. Wouter at 2 boterhammen met pindakaas, Fien 1. Daarna een mandarijn."></textarea>
+      <p class="fine">Dicteren: tik op de microfoon van je toetsenbord.</p>
+      <button class="btn" id="go">Verwerk</button>
+      <div id="quick" class="chips" hidden></div>
+      <div id="status" class="status" hidden><i class="spin"></i><span id="statusText"></span><button class="link" id="stop">Stop</button></div>
+      <p id="msg" class="note" hidden></p>
     </section>
-    <section id="questions" class="card" hidden><h2>Nog even checken</h2><div id="qlist"></div></section>
-    <section id="result" class="card" hidden>
-      <h2>Dit wordt opgeslagen</h2>
-      <div class="legend"><span><i class="dot in"></i>In de Schijf</span><span><i class="dot uit"></i>Buiten de Schijf</span><span><i class="dot twijfel"></i>Onzeker</span></div>
-      <div id="meals"></div>
-      <div class="row"><button class="btn ghost" id="discard">Weggooien</button><button class="btn" id="save">Opslaan</button></div>
+
+    <section id="review" class="card review" hidden>
+      <div class="rh"><h2 id="reviewTitle">Controleer</h2><span class="fine" id="qcount"></span></div>
+      <div id="qlist" class="stackv"></div>
+      <div class="legend"><span><i class="dot in"></i>In de Schijf</span><span><i class="dot uit"></i>Buiten</span><span><i class="dot twijfel"></i>Onzeker</span></div>
+      <p class="fine">Tik op een regel om product of hoeveelheid aan te passen.</p>
+      <div id="draftList"></div>
+      <div class="row"><button class="btn ghost" id="discard">Weggooien</button><button class="btn wide" id="save">Opslaan</button></div>
     </section>
-    <section id="dayflags" class="card" hidden><h2 id="dayflagsTitle">Deze dag</h2><div id="dayflagsList"></div></section>
-    <section style="display:flex;flex-direction:column;gap:10px"><h2>Opgeslagen</h2><div id="saved" style="display:flex;flex-direction:column;gap:10px"><p class="note">Laden…</p></div></section>
+
+    <section id="daylog" class="card"><p class="empty">Laden…</p></section>
+    <section id="kidsums" class="card" hidden></section>
   </div>
 
   <div id="view-inzicht" hidden>
-    <div id="insightKids" class="tabs" role="tablist" aria-label="Kind" hidden></div>
-    <div class="chips" id="periods" role="group" aria-label="Periode">
-      <button class="chip" data-days="7" aria-pressed="true">7 dagen</button>
-      <button class="chip" data-days="30" aria-pressed="false">30 dagen</button>
-      <button class="chip" data-days="90" aria-pressed="false">90 dagen</button>
+    <div class="stackv">
+      <div id="insightKids" class="tabs" role="tablist" aria-label="Kind" hidden></div>
+      <div class="chips" id="periods" role="group" aria-label="Periode">
+        <button class="chip" data-days="7" aria-pressed="true">7 dagen</button>
+        <button class="chip" data-days="30" aria-pressed="false">30 dagen</button>
+        <button class="chip" data-days="90" aria-pressed="false">90 dagen</button>
+      </div>
+      <div id="insight" class="stackv"></div>
     </div>
-    <div id="insight"></div>
   </div>
 
   <div id="view-instel" hidden>
+    <div class="stackv">
     <section class="card">
       <h2>Kinderen</h2>
       <p class="note">Naam (of bijnaam) en geboortemaand. De leeftijd bepaalt welke norm geldt.</p>
-      <div id="kidRows"></div>
-      <div class="row"><button class="btn ghost" id="addKid">Kind toevoegen</button><button class="btn" id="saveKids">Opslaan</button></div>
+      <div id="kidRows" class="stackv"></div>
+      <div class="row"><button class="btn ghost" id="addKid">Kind toevoegen</button><button class="btn wide" id="saveKids">Opslaan</button></div>
       <p id="kidMsg" class="note" hidden></p>
     </section>
     <section class="card">
       <h2>Jullie boodschappen</h2>
-      <p class="note">Producten die jullie kopen. Claude gebruikt deze lijst om "boterham", "kaas" of "melk" aan jullie eigen product te koppelen, zodat er minder vragen komen.</p>
+      <p class="note">Producten die jullie kopen. Claude koppelt "boterham", "kaas" of "melk" hiermee aan jullie eigen product, zodat er minder vragen komen.</p>
       <p id="prodSummary" class="fine"></p>
       <details><summary class="link">Bestelling toevoegen</summary>
+        <div class="stackv" style="margin-top:8px">
         <p class="fine">Plak de productlijst uit een AH-bestelmail of van een kassabon; één product per regel. Prijzen en aantallen worden genegeerd.</p>
         <textarea id="prodPaste" aria-label="Productlijst"></textarea>
         <button class="btn small" id="prodAdd">Toevoegen</button>
-        <p id="prodMsg" class="fine" hidden></p>
+        <p id="prodMsg" class="fine" hidden></p></div>
       </details>
       <details><summary class="link">Bekijk lijst</summary><div id="prodList"></div></details>
     </section>
     <section class="card">
-      <h2>Onthouden producten</h2>
+      <h2>Onthouden antwoorden</h2>
       <p class="note">Antwoorden die de app onthoudt, zodat hij er niet opnieuw naar vraagt. Verwijder er een als hij niet meer klopt.</p>
       <div id="prefList"></div>
     </section>
@@ -168,8 +231,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
       <p class="note">Deze pagina is een hulpmiddel en geen medisch of diëtistisch advies.</p>
       <div id="sources" class="fine"></div>
     </section>
+    </div>
   </div>
 </main>
+
+<nav class="bottom" role="tablist" aria-label="Onderdelen"><div>
+  <button role="tab" data-tab="invoer" aria-selected="true">Vandaag</button>
+  <button role="tab" data-tab="inzicht" aria-selected="false">Inzichten</button>
+  <button role="tab" data-tab="instel" aria-selected="false">Instellingen</button>
+</div></nav>
+
+<div id="scrim" class="scrim" hidden></div>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden><div id="sheetBody"></div></div>
 
 <script>
 /*BUNDLE*/
@@ -177,6 +250,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 const MOMENT = { ontbijt: 'Ontbijt', tussen: 'Tussendoor', lunch: 'Lunch', avond: 'Avondeten' };
 const ORDER = ['ontbijt', 'tussen', 'lunch', 'avond'];
 const rank = (m) => { const i = ORDER.indexOf(m); return i < 0 ? 9 : i; };
+const momentLabel = (m) => MOMENT[m] || 'Drinken en overig';
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const localIso = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -184,13 +258,17 @@ const today = localIso();
 const numNl = (v, d = 0) => (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('nl-NL');
 const food = (id) => getFood(id, []);
 const unitOf = (id) => { const f = food(id); return f.vak === 'ei' ? 'st' : f.units.at(-1).k === 'ml' ? 'ml' : 'g'; };
+const stepOf = (id) => ({ ml: 25, g: 10, st: 0.5 }[unitOf(id)]);
 const kidGrp = (k, date = today) => ageGroup(k?.birth, date);
 const dotFor = (id, grp) => ({ in: 'in', uit: 'uit', '?': 'twijfel' }[statusFor(food(id), grp)] || 'twijfel');
 const SRC = Object.fromEntries(SOURCES.map((s) => [s.id, s]));
+const dayName = (d) => d === today ? 'Vandaag' : d === addDays(today, -1) ? 'Gisteren' : new Date(d + 'T12:00').toLocaleDateString('nl-NL', { weekday: 'long' }).replace(/^./, (c) => c.toUpperCase());
+const dayLong = (d) => new Date(d + 'T12:00').toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
+const kidName = (id) => kids.find((k) => k.id === id)?.name || '?';
+const rowKey = (name, f) => `${String(name).trim().toLowerCase()}|${f}`;
 
-let db = null, sample = null, kids = [], prefs = {}, draft = null, ctl = null;
-let products = [], savedDays = 3, mealDocs = [], dayFlags = {}, editing = null, confirmDel = null, insightKid = null, period = 7, askCtl = null;
-$('date').value = today;
+let db = null, sample = null, kids = [], prefs = {}, products = [], mealDocs = [], dayFlags = {};
+let day = today, draft = null, ctl = null, sheet = null, insightKid = null, period = 7, askCtl = null;
 
 const ERR = {
   not_granted: 'Je hebt de pagina geen toestemming gegeven om Claude te gebruiken.',
@@ -203,9 +281,11 @@ const ERR = {
 
 // ---------- Tabbladen ----------
 function showTab(t) {
-  for (const b of document.querySelectorAll('.tabs [data-tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === t));
+  for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === t));
   for (const v of ['invoer', 'inzicht', 'instel']) $('view-' + v).hidden = v !== t;
+  $('sub').textContent = { invoer: '', inzicht: 'Inzichten', instel: 'Instellingen' }[t];
   if (t === 'inzicht') renderInsight();
+  scrollTo(0, 0);
 }
 for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => showTab(b.dataset.tab);
 for (const b of document.querySelectorAll('[data-goto]')) b.onclick = () => showTab(b.dataset.goto);
@@ -270,7 +350,9 @@ function validate(r) {
   return { meals, questions };
 }
 
-function applyAnswers() {
+
+// Antwoorden toepassen, daarna handmatige wijzigingen. Sleutels blijven stabiel zodat wijzigingen houvast hebben.
+function computeDraft() {
   const meals = structuredClone(draft.meals);
   for (const q of draft.questions) {
     const o = q.options[q.answer];
@@ -280,168 +362,293 @@ function applyAnswers() {
       if (o.grams) it.grams = o.grams;
     }
     if (o.add.length) for (const k of new Set(meals.map((m) => m.kid))) {
-      meals.push({ kid: k, moment: null, items: o.add.map((a) => ({ key: 'd' + Math.random(), name: a.name, food_id: a.food_id, grams: a.grams, qty: '' })) });
+      meals.push({ kid: k, moment: null, items: o.add.map((a, i) => ({ key: `d_${q.id}_${i}_${k}`, name: a.name, food_id: a.food_id, grams: a.grams, qty: '' })) });
     }
   }
+  for (const m of meals) m.items = m.items.flatMap((it) => {
+    const e = draft.edits[`${m.kid}|${it.key}`];
+    if (!e) return [it];
+    if (e.removed) return [];
+    return [{ ...it, ...(e.food_id ? { food_id: e.food_id } : {}), ...(e.grams != null ? { grams: e.grams, qty: e.qty ?? it.qty } : {}) }];
+  });
+  for (const x of draft.extra) { const m = meals.find((mm) => mm.kid === x.kid && mm.moment === x.moment); if (m) m.items.push(x.item); else meals.push({ kid: x.kid, moment: x.moment, items: [x.item] }); }
   return meals;
 }
 
-function itemRow(it, grp, extra) {
-  const r = el('div', 'it');
-  const dot = el('i', 'dot ' + dotFor(it.food_id ?? it.food, grp)); dot.title = food(it.food_id ?? it.food).name;
-  const txt = el('span', 'n');
-  txt.append(el('span', null, it.name), el('small', null, `${food(it.food_id ?? it.food).name} · ${it.qty ? it.qty + ' · ' : ''}${numNl(it.grams)} ${unitOf(it.food_id ?? it.food)}`));
-  r.append(dot, txt);
-  if (extra) r.append(extra);
-  return r;
+// Zelfde product bij meerdere kinderen samenvoegen tot één regel.
+function mergeRows(entries) {
+  const byMoment = new Map();
+  for (const e of entries) {
+    if (!byMoment.has(e.moment)) byMoment.set(e.moment, new Map());
+    const rows = byMoment.get(e.moment);
+    const k = rowKey(e.name, e.food);
+    if (!rows.has(k)) rows.set(k, { moment: e.moment, name: e.name, food: e.food, per: {} });
+    rows.get(k).per[e.kid] = { grams: e.grams, qty: e.qty, ref: e.ref };
+  }
+  return [...byMoment.entries()].sort((a, b) => rank(a[0]) - rank(b[0])).map(([moment, rows]) => ({ moment, rows: [...rows.values()] }));
+}
+function amountText(row) {
+  const nb = (t) => String(t).replace(/ /g, '\u00a0');
+  const q = (p) => p.qty || `${numNl(p.grams, unitOf(row.food) === 'st' ? 1 : 0)} ${unitOf(row.food)}`;
+  const who = kids.filter((k) => row.per[k.id]);
+  if (kids.length < 2) return who.length ? nb(q(row.per[who[0].id])) : '';
+  if (who.length === kids.length && who.every((k) => q(row.per[k.id]) === q(row.per[who[0].id]))) return `${kids.length === 2 ? 'Beiden' : 'Allemaal'} ${nb(q(row.per[who[0].id]))}`;
+  return who.map((k) => `${nb(k.name)}\u00a0${nb(q(row.per[k.id]))}`).join(' · ');
+}
+function rowButton(row, grp, onClick) {
+  const b = el('button', 'irow'); b.type = 'button';
+  const f = food(row.food);
+  const t = el('span', 'n'); t.append(el('span', null, row.name), el('small', null, f.id === '?' ? 'Niet herkend' : f.name));
+  b.append(el('i', 'dot ' + dotFor(row.food, grp)), t, el('span', 'amt', amountText(row)), el('span', 'chev', '›'));
+  b.setAttribute('aria-label', `${row.name}, ${f.name}, ${amountText(row)}. Wijzig`);
+  b.onclick = onClick;
+  return b;
 }
 
-function renderDraft() {
-  $('questions').hidden = !draft.questions.length;
-  const ql = $('qlist'); ql.replaceChildren();
-  for (const q of draft.questions) {
-    const box = el('div', 'q'); box.append(el('strong', null, q.text));
-    const chips = el('div', 'chips');
+function renderReview() {
+  const box = $('review');
+  if (!draft) { box.hidden = true; return; }
+  box.hidden = false;
+  $('reviewTitle').textContent = draft.date === today ? 'Controleer' : `Controleer · ${dayName(draft.date).toLowerCase()}`;
+  const qs = draft.questions;
+  const answered = qs.filter((q) => q.answer != null).length;
+  $('qcount').textContent = qs.length ? `${answered} van ${qs.length} vragen beantwoord` : '';
+  const ql = $('qlist'); ql.replaceChildren(); ql.hidden = !qs.length;
+  for (const q of qs) {
+    const c = el('div', 'q' + (q.answer != null ? ' done' : '')); c.append(el('strong', null, q.text));
+    const opts = el('div', 'opts');
     q.options.forEach((o, oi) => {
-      const b = el('button', 'chip', o.label); b.type = 'button'; b.setAttribute('aria-pressed', String(q.answer === oi));
-      b.onclick = () => { q.answer = q.answer === oi ? null : oi; renderDraft(); };
-      chips.append(b);
+      const b = el('button', 'opt', o.label); b.type = 'button'; b.setAttribute('aria-pressed', String(q.answer === oi));
+      b.onclick = () => { q.answer = q.answer === oi ? null : oi; renderReview(); };
+      opts.append(b);
     });
-    box.append(chips); ql.append(box);
+    c.append(opts); ql.append(c);
   }
-  const meals = applyAnswers();
-  const box = $('meals'); box.replaceChildren();
-  for (const k of kids) {
-    for (const m of meals.filter((x) => x.kid === k.id && x.items.length).sort((a, b) => rank(a.moment) - rank(b.moment))) {
-      const d = el('div', 'meal'); d.append(el('span', 'mh', `${k.name} · ${MOMENT[m.moment] || 'Drinken en overig'}`));
-      for (const it of m.items) {
-        const x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', `${it.name} verwijderen`);
-        x.onclick = () => { for (const mm of draft.meals) if (mm.kid === m.kid && mm.moment === m.moment) mm.items = mm.items.filter((i) => i.key !== it.key); renderDraft(); };
-        d.append(itemRow(it, kidGrp(k, draft.date), x));
-      }
-      box.append(d);
-    }
+  const meals = computeDraft();
+  const entries = meals.flatMap((m) => m.items.map((it) => ({ kid: m.kid, moment: m.moment, name: it.name, food: it.food_id, grams: it.grams, qty: it.qty, ref: it.key })));
+  const list = $('draftList'); list.replaceChildren();
+  const grp = kidGrp(kids[0], draft.date);
+  for (const g of mergeRows(entries)) {
+    const sec = el('div', 'moment'); sec.append(el('div', 'mh', momentLabel(g.moment)));
+    for (const row of g.rows) sec.append(rowButton(row, grp, () => openSheet({ src: 'draft', row })));
+    list.append(sec);
   }
-  $('result').hidden = false;
+  if (!entries.length) list.append(el('p', 'empty', 'Niets meer over om op te slaan.'));
+  $('save').disabled = !entries.length;
 }
 
-function setBusy(on, msg) {
-  $('go').disabled = on; $('stop').hidden = !on;
-  $('status').hidden = !msg; $('status').textContent = msg || '';
+function setBusy(on, text) {
+  $('go').disabled = on; $('status').hidden = !on; $('statusText').textContent = text || '';
 }
+function setMsg(text) { $('msg').hidden = !text; $('msg').textContent = text || ''; }
 
 $('go').onclick = async () => {
   const text = $('text').value.trim();
   if (!text || !sample) return;
-  ctl = new AbortController();
+  ctl = new AbortController(); setMsg('');
   setBusy(true, 'Claude leest mee…');
   try {
-    const r = await sample.json(prompt(text, $('date').value), { signal: ctl.signal });
-    draft = { ...validate(r), text, date: $('date').value };
-    if (!draft.meals.some((m) => m.items.length)) throw { code: 'empty' };
-    setBusy(false, '');
-    renderDraft();
+    const r = await sample.json(prompt(text, day), { signal: ctl.signal });
+    const v = validate(r);
+    if (!v.meals.some((m) => m.items.length)) throw { code: 'empty' };
+    draft = { ...v, text, date: day, edits: {}, extra: [] };
+    setBusy(false); renderReview(); $('review').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) {
-    setBusy(false, e?.code === 'cancelled' ? '' : ERR[e?.code] || 'Er ging iets mis. Tik nogmaals op Verwerk.');
+    setBusy(false); setMsg(e?.code === 'cancelled' ? '' : e?.code === 'empty' ? 'Er is niets herkend. Beschrijf wat ze aten, bijvoorbeeld "2 boterhammen met kaas".' : ERR[e?.code] || 'Er ging iets mis. Tik nogmaals op Verwerk.');
   }
 };
 $('stop').onclick = () => ctl?.abort();
-$('discard').onclick = () => { draft = null; $('result').hidden = true; $('questions').hidden = true; };
-$('date').onchange = () => renderDayFlags();
+$('discard').onclick = () => { draft = null; renderReview(); };
 
 $('save').onclick = async () => {
   if (!db || !draft) return;
   $('save').disabled = true;
   try {
-    const meals = applyAnswers().filter((m) => m.items.length);
-    const input = await db.collection('inputs').add({ text: draft.text, date: draft.date, createdAt: new Date().toISOString() });
+    const meals = computeDraft().filter((m) => m.items.length);
+    const inputId = draft.text ? (await db.collection('inputs').add({ text: draft.text, date: draft.date, createdAt: new Date().toISOString() })).id : null;
     for (const m of meals) {
-      await db.collection('meals').add({ date: draft.date, kid: m.kid, moment: m.moment, inputId: input.id, createdAt: new Date().toISOString(),
-        items: m.items.map((it) => ({ name: it.name, food: it.food_id, grams: it.grams, qty: it.qty })) });
+      const ex = dayDocs(draft.date).find((d) => d.data().kid === m.kid && (d.data().moment ?? null) === (m.moment ?? null));
+      const items = m.items.map((it) => ({ name: it.name, food: it.food_id, grams: it.grams, qty: it.qty || '' }));
+      if (ex) await db.doc('meals/' + ex.id).set({ ...ex.data(), items: [...(ex.data().items || []), ...items] });
+      else await db.collection('meals').add({ date: draft.date, kid: m.kid, moment: m.moment, inputId, createdAt: new Date().toISOString(), items });
     }
     let changed = false;
     for (const q of draft.questions) { const o = q.options[q.answer]; if (o?.food_id && q.remember) { prefs[q.remember] = { food_id: o.food_id, label: o.label }; changed = true; } }
     if (changed) await db.doc('config/prefs').set({ items: prefs });
-    draft = null; $('result').hidden = true; $('questions').hidden = true; $('text').value = '';
-    setBusy(false, 'Opgeslagen.');
+    const savedFor = draft.date;
+    draft = null; $('text').value = ''; renderReview();
+    setMsg(`Opgeslagen bij ${dayName(savedFor).toLowerCase()}.`);
+    if (savedFor !== day) { day = savedFor; renderDay(); }
   } catch (e) {
-    setBusy(false, e?.code === 'quota_exceeded' ? 'De opslag is vol.' : 'Opslaan mislukt. Probeer het opnieuw.');
+    setMsg(e?.code === 'quota_exceeded' ? 'De opslag is vol.' : 'Opslaan mislukt. Probeer het opnieuw.');
   } finally { $('save').disabled = false; }
 };
 
-// ---------- Dag-instellingen (vitamine D, niet compleet) ----------
-function renderDayFlags() {
-  const date = $('date').value || today;
-  $('dayflags').hidden = !kids.length;
-  $('dayflagsTitle').textContent = date === today ? 'Vandaag' : new Date(date + 'T12:00').toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
-  const box = $('dayflagsList'); box.replaceChildren();
-  for (const k of kids) {
-    const f = dayFlags[`${date}_${k.id}`] || {};
-    const wrap = el('div', 'kidday');
-    if (kids.length > 1) wrap.append(el('strong', null, k.name));
-    const mk = (key, label) => {
-      const l = el('label', 'toggle'); const c = el('input'); c.type = 'checkbox'; c.checked = !!f[key];
-      c.onchange = async () => { try { await db.doc(`days/${date}_${k.id}`).set({ date, kid: k.id, vitd: key === 'vitd' ? c.checked : !!f.vitd, partial: key === 'partial' ? c.checked : !!f.partial }); } catch { c.checked = !c.checked; } };
-      l.append(c, el('span', null, label)); return l;
+// ---------- Dagweergave ----------
+const dayDocs = (d) => mealDocs.filter((x) => x.data().date === d);
+$('prevDay').onclick = () => { day = addDays(day, -1); setMsg(''); renderDay(); };
+$('nextDay').onclick = () => { if (day < today) { day = addDays(day, 1); setMsg(''); renderDay(); } };
+
+function renderQuick() {
+  const box = $('quick'); box.replaceChildren();
+  const prev = dayDocs(addDays(day, -1)), now = dayDocs(day);
+  const have = new Set(now.map((d) => d.data().moment ?? null));
+  const moments = [...new Set(prev.map((d) => d.data().moment ?? null))].filter((m) => !have.has(m)).sort((a, b) => rank(a) - rank(b));
+  box.hidden = !moments.length || !!draft;
+  if (box.hidden) return;
+  box.append(el('span', 'fine', 'Zelfde als gisteren:'));
+  for (const m of moments) {
+    const b = el('button', 'chip quick', momentLabel(m)); b.type = 'button';
+    b.onclick = () => {
+      const docs = prev.filter((d) => (d.data().moment ?? null) === m);
+      draft = { meals: docs.map((d) => ({ kid: d.data().kid, moment: m, items: (d.data().items || []).map((it, i) => ({ key: `c_${d.id}_${i}`, name: it.name, food_id: it.food, grams: it.grams, qty: it.qty || '' })) })),
+        questions: [], text: '', date: day, edits: {}, extra: [] };
+      renderReview(); renderQuick(); $('review').scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
-    if (kidGrp(k, date) === '1-3') wrap.append(mk('vitd', 'Vitamine D gegeven'));
-    wrap.append(mk('partial', 'Niet alles ingevoerd (bijv. opvang)'));
-    box.append(wrap);
+    box.append(b);
   }
 }
 
-// ---------- Opgeslagen maaltijden ----------
-function renderSaved() {
-  const box = $('saved'); box.replaceChildren();
-  const dates = [...new Set(mealDocs.map((d) => d.data().date))];
-  const shown = new Set(dates.slice(0, savedDays));
-  const docs = mealDocs.filter((d) => shown.has(d.data().date));
-  if (!docs.length) { box.append(el('p', 'note', 'Nog niets opgeslagen.')); return; }
-  let day = '';
-  const list = el('div', 'card');
-  for (const d of docs) {
-    const m = d.data();
-    if (m.date !== day) { day = m.date; list.append(el('p', 'day', new Date(day + 'T12:00').toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }))); }
-    const k = kids.find((x) => x.id === m.kid);
-    const grp = kidGrp(k, m.date);
-    const card = el('div', 'meal');
-    const head = el('div', 'mh'); head.append(el('span', null, `${k?.name || '?'} · ${MOMENT[m.moment] || 'Drinken en overig'}`));
-    if (editing?.id !== d.id) {
-      const eb = el('button', 'link', 'Wijzig'); eb.onclick = () => { editing = { id: d.id, moment: m.moment, items: structuredClone(m.items || []) }; confirmDel = null; renderSaved(); };
-      head.append(eb); card.append(head);
-      for (const it of m.items || []) card.append(itemRow(it, grp));
-    } else {
-      card.append(head);
-      const sel = el('select'); sel.setAttribute('aria-label', 'Moment');
-      for (const [v, l] of [...Object.entries(MOMENT), ['', 'Drinken en overig']]) { const o = el('option', null, l); o.value = v; o.selected = (editing.moment || '') === v; sel.append(o); }
-      sel.onchange = () => { editing.moment = sel.value || null; };
-      card.append(sel);
-      editing.items.forEach((it, i) => {
-        const inp = el('input'); inp.type = 'number'; inp.inputMode = 'decimal'; inp.min = '0'; inp.value = String(it.grams); inp.setAttribute('aria-label', `${it.name} in ${unitOf(it.food)}`);
-        inp.onchange = () => { it.grams = Math.max(0, parseFloat(inp.value.replace(',', '.')) || 0); };
-        const x = el('button', 'x', '×'); x.setAttribute('aria-label', `${it.name} verwijderen`); x.onclick = () => { editing.items.splice(i, 1); renderSaved(); };
-        const r = el('div', 'it'); const t = el('span', 'n'); t.append(el('span', null, it.name), el('small', null, `${food(it.food).name} · ${unitOf(it.food)}`));
-        r.append(el('i', 'dot ' + dotFor(it.food, grp)), t, inp, x); card.append(r);
-      });
-      const btns = el('div', 'row');
-      const del = el('button', 'btn danger small', confirmDel === d.id ? 'Zeker? Tik nogmaals' : 'Verwijder maaltijd');
-      del.onclick = async () => { if (confirmDel !== d.id) { confirmDel = d.id; renderSaved(); return; } try { await db.doc('meals/' + d.id).delete(); editing = null; confirmDel = null; } catch { del.textContent = 'Verwijderen mislukt'; } };
-      const cancel = el('button', 'btn ghost small', 'Annuleer'); cancel.onclick = () => { editing = null; confirmDel = null; renderSaved(); };
-      const ok = el('button', 'btn small', 'Bewaar');
-      ok.onclick = async () => {
-        ok.disabled = true;
-        try {
-          if (!editing.items.length) await db.doc('meals/' + d.id).delete();
-          else await db.doc('meals/' + d.id).set({ ...m, moment: editing.moment, items: editing.items });
-          editing = null;
-        } catch { ok.textContent = 'Opslaan mislukt'; ok.disabled = false; }
-      };
-      btns.append(del, cancel, ok); card.append(btns);
-    }
-    list.append(card);
+function renderDay() {
+  $('dayLabel').textContent = dayName(day);
+  $('dayDate').textContent = dayLong(day);
+  $('nextDay').disabled = day >= today;
+  $('entryLabel').textContent = day === today ? 'Wat hebben ze gegeten? Typ of dicteer, ook meerdere momenten tegelijk.' : `Wat aten ze ${day === addDays(today, -1) ? 'gisteren' : 'op ' + dayLong(day)}? Typ of dicteer.`;
+  renderQuick();
+  const box = $('daylog'); box.replaceChildren();
+  const docs = dayDocs(day);
+  const entries = docs.flatMap((d) => (d.data().items || []).map((it, i) => ({ kid: d.data().kid, moment: d.data().moment ?? null, name: it.name, food: it.food, grams: it.grams, qty: it.qty, ref: { id: d.id, i } })));
+  const h = el('div', 'rh'); h.append(el('h2', null, `Gegeten ${day === today || day === addDays(today, -1) ? dayName(day).toLowerCase() : 'op ' + dayLong(day)}`)); box.append(h);
+  if (!entries.length) box.append(el('p', 'empty', day === today ? 'Nog niets ingevoerd. Beschrijf hierboven wat ze aten.' : 'Niets ingevoerd op deze dag.'));
+  const grp = kidGrp(kids[0], day);
+  for (const g of mergeRows(entries)) {
+    const sec = el('div', 'moment'); sec.append(el('div', 'mh', momentLabel(g.moment)));
+    for (const row of g.rows) sec.append(rowButton(row, grp, () => openSheet({ src: 'saved', row, date: day })));
+    box.append(sec);
   }
-  box.append(list);
-  if (dates.length > savedDays) { const more = el('button', 'btn ghost', 'Toon oudere dagen'); more.onclick = () => { savedDays += 7; renderSaved(); }; box.append(more); }
+  renderKidSums();
+}
+
+const MINI = [['groente', 'Groente'], ['fruit', 'Fruit'], ['brood', 'Brood'], ['zuivel', 'Zuivel'], ['dranken', 'Drinken']];
+function renderKidSums() {
+  const box = $('kidsums'); box.replaceChildren(); box.hidden = !kids.length;
+  const S = buildState();
+  for (const k of kids) {
+    const grp = kidGrp(k, day); const st = dayStats(S, k.id, day, grp); const norms = NORMS[grp] || {};
+    const w = el('div', 'kidsum'); const kh = el('div', 'kh'); kh.append(el('h2', null, k.name));
+    const flags = el('div', 'chips'); const f = dayFlags[`${day}_${k.id}`] || {};
+    const flag = (key, label) => {
+      const b = el('button', 'flag', label); b.type = 'button'; b.setAttribute('aria-pressed', String(!!f[key]));
+      b.onclick = async () => { const next = { date: day, kid: k.id, vitd: !!f.vitd, partial: !!f.partial, [key]: !f[key] }; b.setAttribute('aria-pressed', String(next[key])); try { await db.doc(`days/${day}_${k.id}`).set(next); } catch { b.setAttribute('aria-pressed', String(!!f[key])); } };
+      return b;
+    };
+    if (grp === '1-3') flags.append(flag('vitd', 'Vitamine D'));
+    flags.append(flag('partial', 'Niet alles ingevoerd'));
+    kh.append(flags); w.append(kh);
+    if (grp) {
+      const minis = el('div', 'minis');
+      for (const [id, label] of MINI) {
+        const [min] = norms[id] || [0]; const v = st.t[id] || 0;
+        const m = el('div', 'mini'); const bar = el('i'); const fill = el('b', v >= min * 0.8 ? 'ok' : ''); fill.style.width = `${Math.min(100, min ? (v / min) * 100 : 0)}%`; bar.append(fill);
+        m.title = `${label}: ${numNl(v)} van ${numNl(min)} ${id === 'dranken' || id === 'zuivel' ? 'ml' : 'g'}`;
+        m.append(el('span', null, label), bar); minis.append(m);
+      }
+      w.append(minis);
+    }
+    box.append(w);
+  }
+  box.append(el('p', 'fine', 'Balkjes: zoveel van de dagnorm is ingevoerd. Details en tips staan bij Inzichten.'));
+}
+
+// ---------- Paneel: product en hoeveelheid wijzigen ----------
+function openSheet(s) {
+  sheet = { ...s, food: s.row.food, per: Object.fromEntries(kids.map((k) => [k.id, s.row.per[k.id]?.grams ?? 0])), q: '', confirm: false };
+  renderSheet();
+  $('scrim').hidden = false; $('sheet').hidden = false; document.body.classList.add('locked');
+  setTimeout(() => $('sheet').querySelector('button')?.focus(), 30);
+}
+function closeSheet() { sheet = null; $('scrim').hidden = true; $('sheet').hidden = true; document.body.classList.remove('locked'); }
+$('scrim').onclick = closeSheet;
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet) closeSheet(); });
+
+function renderSheet() {
+  const s = sheet, box = $('sheetBody'); box.replaceChildren();
+  const grp = kidGrp(kids[0], s.date || draft?.date || today);
+  const h = el('h2', null, s.row.name); h.id = 'sheetTitle';
+  box.append(h, el('p', 'fine', momentLabel(s.row.moment)));
+  const f = food(s.food);
+  const cur = el('div', 'cur'); const ct = el('span', 'n'); ct.style.flex = '1';
+  ct.append(el('strong', null, f.id === '?' ? 'Niet herkend' : f.name), el('div', 'fine', ({ in: 'In de Schijf van Vijf', uit: 'Buiten de Schijf van Vijf', '?': 'Onzeker: hangt af van het etiket' }[statusFor(f, grp)] || '') + (f.swap && statusFor(f, grp) === 'uit' ? `. ${f.swap}` : '')));
+  cur.append(el('i', 'dot ' + dotFor(s.food, grp)), ct); box.append(cur);
+  const det = el('details'); det.append(el('summary', 'link', 'Ander product kiezen'));
+  const search = el('input'); search.type = 'search'; search.placeholder = 'Zoek, bijv. volkorenbrood of kaas 30+'; search.setAttribute('aria-label', 'Zoek product'); search.value = s.q;
+  const res = el('div');
+  const fill = () => {
+    res.replaceChildren();
+    const m = matchFood(s.row.name);
+    const ids = s.q.trim() ? searchFoods(s.q, {}, 8) : [m.best?.id, ...m.alts.map((a) => a.id)].filter((id, i, a) => id && id !== s.food && a.indexOf(id) === i).slice(0, 6);
+    for (const id of ids) { const b = el('button', 'alt'); b.type = 'button'; b.append(el('i', 'dot ' + dotFor(id, grp)), el('span', null, food(id).name), el('small', null, VAK_LABEL[food(id).vak] || '')); b.onclick = () => { s.food = id; s.q = ''; renderSheet(); }; res.append(b); }
+    if (!ids.length) res.append(el('p', 'fine', 'Geen suggesties. Zoek hierboven.'));
+  };
+  search.oninput = () => { s.q = search.value; fill(); };
+  det.append(search, res); box.append(det); fill();
+  if (s.q) det.open = true;
+  const amt = el('div', 'stackv'); amt.append(el('h3', null, 'Hoeveelheid'));
+  const unit = unitOf(s.food);
+  for (const k of kids) {
+    const r = el('div', 'qty'); r.append(el('span', null, k.name));
+    const inp = el('input'); inp.type = 'number'; inp.inputMode = 'decimal'; inp.min = '0'; inp.value = String(Math.round((s.per[k.id] || 0) * 10) / 10); inp.setAttribute('aria-label', `${k.name} in ${unit}`);
+    inp.onchange = () => { s.per[k.id] = Math.max(0, parseFloat(inp.value.replace(',', '.')) || 0); };
+    const minus = el('button', 'round', '−'); minus.type = 'button'; minus.setAttribute('aria-label', `Minder voor ${k.name}`);
+    const plus = el('button', 'round', '+'); plus.type = 'button'; plus.setAttribute('aria-label', `Meer voor ${k.name}`);
+    minus.onclick = () => { s.per[k.id] = Math.max(0, (s.per[k.id] || 0) - stepOf(s.food)); inp.value = String(Math.round(s.per[k.id] * 10) / 10); };
+    plus.onclick = () => { s.per[k.id] = (s.per[k.id] || 0) + stepOf(s.food); inp.value = String(Math.round(s.per[k.id] * 10) / 10); };
+    r.append(minus, inp, plus, el('span', 'u', unit)); amt.append(r);
+  }
+  amt.append(el('p', 'fine', 'Zet op 0 als een kind dit niet at.'));
+  box.append(amt);
+  const btns = el('div', 'row');
+  const del = el('button', 'btn danger', s.confirm ? 'Zeker? Tik nogmaals' : 'Verwijder'); del.type = 'button';
+  del.onclick = () => { if (!s.confirm) { s.confirm = true; renderSheet(); return; } for (const k of kids) s.per[k.id] = 0; applySheet(); };
+  const cancel = el('button', 'btn ghost', 'Annuleer'); cancel.type = 'button'; cancel.onclick = closeSheet;
+  const ok = el('button', 'btn wide', 'Klaar'); ok.type = 'button'; ok.onclick = applySheet;
+  btns.append(del, cancel, ok); box.append(btns);
+}
+
+async function applySheet() {
+  const s = sheet;
+  const changedFood = s.food !== s.row.food;
+  if (s.src === 'draft') {
+    for (const k of kids) {
+      const p = s.row.per[k.id], g = s.per[k.id] || 0;
+      if (p) {
+        const e = draft.edits[`${k.id}|${p.ref}`] = { ...(draft.edits[`${k.id}|${p.ref}`] || {}) };
+        if (g <= 0) e.removed = true; else { delete e.removed; if (changedFood) e.food_id = s.food; if (g !== p.grams) { e.grams = g; e.qty = ''; } }
+      } else if (g > 0) {
+        draft.extra.push({ kid: k.id, moment: s.row.moment, item: { key: `x_${Date.now()}_${k.id}`, name: s.row.name, food_id: s.food, grams: g, qty: '' } });
+      }
+    }
+    closeSheet(); renderReview(); return;
+  }
+  try {
+    const docs = dayDocs(s.date);
+    for (const k of kids) {
+      const p = s.row.per[k.id], g = s.per[k.id] || 0;
+      if (p) {
+        const d = docs.find((x) => x.id === p.ref.id); if (!d) continue;
+        const items = structuredClone(d.data().items || []);
+        if (g <= 0) items.splice(p.ref.i, 1);
+        else items[p.ref.i] = { ...items[p.ref.i], food: s.food, grams: g, qty: g === p.grams ? items[p.ref.i].qty : '' };
+        if (items.length) await db.doc('meals/' + d.id).set({ ...d.data(), items }); else await db.doc('meals/' + d.id).delete();
+      } else if (g > 0) {
+        const d = docs.find((x) => x.data().kid === k.id && (x.data().moment ?? null) === s.row.moment);
+        const item = { name: s.row.name, food: s.food, grams: g, qty: '' };
+        if (d) await db.doc('meals/' + d.id).set({ ...d.data(), items: [...(d.data().items || []), item] });
+        else await db.collection('meals').add({ date: s.date, kid: k.id, moment: s.row.moment, createdAt: new Date().toISOString(), items: [item] });
+      }
+    }
+    closeSheet();
+  } catch { $('sheetBody').append(el('p', 'warn', 'Opslaan mislukt. Probeer het opnieuw.')); }
 }
 
 // ---------- Inzichten ----------
@@ -649,11 +856,13 @@ function renderPrefs() {
 $('normVersion').textContent = `Normen: ${NORM_VERSION}.`;
 for (const s of SOURCES) { const a = el('a', null, s.title); a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; const p = el('p'); p.append(a); $('sources').append(p); }
 
+
 // ---------- Opstarten ----------
 function refreshAll() {
   $('setup').hidden = kids.length > 0;
+  $('view-invoer').style.display = kids.length ? '' : 'none';
   $('entry').hidden = !kids.length || !sample;
-  renderDayFlags(); renderSaved(); renderPrefs();
+  renderDay(); renderPrefs(); renderProducts(); renderReview();
   if (!$('view-inzicht').hidden) renderInsight();
 }
 (async () => {
@@ -661,8 +870,8 @@ function refreshAll() {
   db = dbNs; sample = sampleNs;
   const missing = [!db && 'opslag', !sample && 'Claude'].filter(Boolean);
   if (missing.length) { $('unavail').hidden = false; $('unavail').textContent = `In deze weergave werkt ${missing.join(' en ')} niet. Open de pagina in de Claude-app of op claude.ai.`; }
-  if (!db) { $('saved').replaceChildren(el('p', 'note', 'Opslag niet beschikbaar.')); return; }
-  const timer = setTimeout(() => { $('saved').replaceChildren(el('p', 'note', 'De opgeslagen gegevens zijn nog niet bereikbaar.')); }, 10000);
+  if (!db) { $('daylog').replaceChildren(el('p', 'empty', 'Opslag niet beschikbaar.')); return; }
+  const timer = setTimeout(() => { $('daylog').replaceChildren(el('p', 'empty', 'De opgeslagen gegevens zijn nog niet bereikbaar.')); }, 10000);
   db.doc('config/kids').onSnapshot((s) => {
     clearTimeout(timer);
     kids = s.exists ? s.data().list || [] : [];
@@ -671,11 +880,11 @@ function refreshAll() {
   }, () => clearTimeout(timer));
   db.doc('config/prefs').onSnapshot((s) => { prefs = s.exists ? s.data().items || {} : {}; renderPrefs(); });
   db.doc('config/products').onSnapshot((s) => { products = s.exists ? s.data().items || [] : []; renderProducts(); });
-  db.collection('days').limit(1000).onSnapshot((s) => { dayFlags = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); renderDayFlags(); if (!$('view-inzicht').hidden) renderInsight(); });
+  db.collection('days').limit(1000).onSnapshot((s) => { dayFlags = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); renderKidSums(); if (!$('view-inzicht').hidden) renderInsight(); });
   db.collection('meals').orderBy('date', 'desc').limit(1000).onSnapshot((s) => {
     mealDocs = [...s.docs].sort((a, b) => (b.data().date + (b.data().createdAt || '')).localeCompare(a.data().date + (a.data().createdAt || '')));
-    if (editing && !mealDocs.some((d) => d.id === editing.id)) editing = null;
-    refreshAll();
-  }, () => $('saved').replaceChildren(el('p', 'note', 'Opgeslagen gegevens konden niet worden geladen.')));
+    renderDay();
+    if (!$('view-inzicht').hidden) renderInsight();
+  }, () => $('daylog').replaceChildren(el('p', 'empty', 'Opgeslagen gegevens konden niet worden geladen.')));
 })();
 </script>
