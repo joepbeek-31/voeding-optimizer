@@ -164,6 +164,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .gain { display: flex; flex-direction: column; gap: 3px; padding: 10px 0; border-top: 1px solid var(--line); }
 .gain:first-of-type { border-top: 0; padding-top: 0; }
 .gain .gt b { font-weight: 600; } .gain .pts { color: var(--ok); font-weight: 650; white-space: nowrap; }
+.fx { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); }
+.fx:first-of-type { border-top: 0; padding-top: 0; }
+.fxi { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; font-weight: 700; color: var(--surface); margin-top: 1px; }
+.fxi.ok { background: var(--ok); } .fxi.warn { background: var(--twijfel); }
+.fxt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; } .fxt .gt b { font-weight: 600; }
 .scorechip { font-size: .82rem; font-weight: 650; background: var(--accent-soft); border-radius: 99px; padding: 4px 10px; font-variant-numeric: tabular-nums; }
 table.tbl { width: 100%; border-collapse: collapse; font-size: .85rem; margin-top: 6px; }
 table.tbl td, table.tbl th { text-align: left; padding: 5px 4px; border-bottom: 1px solid var(--line); font-weight: 400; } table.tbl th { color: var(--muted); }
@@ -920,7 +925,27 @@ function renderInsight() {
   }
 
   // Aandachtspunten (alles wat niet over hoeveelheden per groep gaat)
-  const adv = advise(a, grp).filter((x) => x.kind !== 'gap' && !(x.kind === 'over' && sel.sc?.weekGroups));
+  // Vaste punten: wat volgens het Voedingscentrum bij deze leeftijd het zwaarst weegt naast de hoeveelheden per groep
+  const fixed = section('Vaste punten');
+  const young = grp === '1-3', nf = (v) => numNl(v, 1), vis = a.rows.find((r) => r.id === 'vis');
+  const pts = [
+    ['Zoete dranken (sap, limonade, frisdrank)', `${a.zoet}× deze week`, a.zoet === 0, 'liever niet'],
+    ['Snoep, koek, chips of ijs', `${a.treats ? nf(a.treats) : 0}× per week`, a.treats <= 1, 'eerder 1× per week dan 1× per dag'],
+    ['Tussendoor', `gemiddeld ${nf(a.snacksPerDay || 0)}× per dag`, (a.snacksPerDay || 0) <= 2, 'liefst niet vaker dan 2×'],
+    ['Vis', `${numNl(vis?.value || 0)} g deze week`, (vis?.value || 0) >= (norms.vis?.[0] || 0), `richtlijn ${numNl(norms.vis?.[0] || 0)} g per week`],
+    ['Verschillende soorten groente', `${a.groenteSoorten}`, a.groenteSoorten >= 3, 'varieer; aan nieuwe smaken moet een kind vaak wennen'],
+    ...(young ? [['Vitamine D', `${a.vitd} van ${a.loggedDays} dagen afgevinkt`, a.vitd >= a.loggedDays, 'dagelijks tot 4 jaar']] : []),
+  ];
+  for (const [label, val, ok, norm] of pts) {
+    const r = el('div', 'fx'); const ic = el('span', 'fxi ' + (ok ? 'ok' : 'warn'), ok ? '✓' : '!'); ic.setAttribute('aria-label', ok ? 'op koers' : 'let op');
+    const tx = el('div', 'fxt'); const gt = el('div', 'gt'); gt.append(el('b', null, label), el('span', null, val)); tx.append(gt, el('span', 'fine', norm)); r.append(ic, tx); fixed.append(r);
+  }
+  if (a.loggedDays < 5) fixed.append(el('p', 'fine', `Op basis van ${a.loggedDays} ingevoerde ${a.loggedDays === 1 ? 'dag' : 'dagen'}; vis en soorten groente zeggen dan nog weinig.`));
+  const fl = el('a', 'fine', 'Bronnen: Voedingscentrum, dreumes en peuter'); fl.href = SRC.dp.url; fl.target = '_blank'; fl.rel = 'noopener'; fixed.append(fl);
+  box.append(fixed);
+
+  const inFixed = new Set(['drink', 'treat', 'snack', 'vitd', 'variety']);
+  const adv = advise(a, grp).filter((x) => x.kind !== 'gap' && !inFixed.has(x.kind) && !(x.kind === 'over' && sel.sc?.weekGroups));
   const tipEl = (x) => { const t = el('div', 'tip ' + x.kind); t.append(el('strong', null, x.title), el('p', null, x.text)); if (SRC[x.src]) { const l = el('a', null, 'Bron: ' + SRC[x.src].title); l.href = SRC[x.src].url; l.target = '_blank'; l.rel = 'noopener'; t.append(l); } return t; };
   if (adv.length) {
     const tips = section('Aandachtspunten');
