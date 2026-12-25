@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ageGroup, addDays, dayStats, assessWeek, advise, statusFor } from '../logic.js';
+import { ageGroup, addDays, dayStats, assessWeek, advise, statusFor, scoreDay, scoreWeek, weekStart, weeklyTrend, weekReview } from '../logic.js';
 import { FOODS, getFood } from '../foods.js';
 import { blank, migrateV1, fromBackup } from '../store.js';
 
@@ -118,5 +118,59 @@ test('migratie van versie 1', () => {
   test('geel geeft hooguit een rustige tip onderaan', () => {
     const adv = advise(assessWeek(S('geel'), 'k', '2026-01-05', '4-9'), '4-9');
     assert.equal(adv.at(-1).kind, 'geel');
+  });
+}
+
+// ---------- Score, trend en voedingsstoffen ----------
+{
+  const day = (d, items) => ({ id: 'm' + d + Math.random(), d, m: 'lunch', it: items.map(([f, g]) => ({ f, n: f, a: { k: g } })) });
+  const perfect = [['broccoli', 50], ['appel', 150], ['brood_volkoren', 70], ['pasta_vk', 50], ['melk', 300], ['zachte_kaas', 10], ['halvarine', 20], ['notenpasta', 15], ['water', 700]];
+  const mk = (meals, custom = []) => ({ meals, partial: {}, vitd: {}, custom });
+  test('dagscore: alles gehaald met Schijf-producten is 100, een lege dag heeft geen score', () => {
+    const S = mk([day('2026-01-05', perfect)]);
+    assert.equal(scoreDay(dayStats(S, 'k', '2026-01-05', '1-3'), '1-3').score, 100);
+    assert.equal(scoreDay(dayStats(S, 'k', '2026-01-06', '1-3'), '1-3'), null);
+  });
+  test('dagscore daalt door producten buiten de Schijf en door een gemiste groep', () => {
+    const full = scoreDay(dayStats(mk([day('2026-01-05', perfect)]), 'k', '2026-01-05', '1-3'), '1-3');
+    const snoep = scoreDay(dayStats(mk([day('2026-01-05', [...perfect, ['snoep', 20], ['limonade', 150]])]), 'k', '2026-01-05', '1-3'), '1-3');
+    const geenFruit = scoreDay(dayStats(mk([day('2026-01-05', perfect.filter((x) => x[0] !== 'appel'))]), 'k', '2026-01-05', '1-3'), '1-3');
+    assert.ok(snoep.score < full.score && snoep.basis === full.basis);
+    assert.ok(geenFruit.score < full.score);
+    assert.equal(geenFruit.parts.find((x) => x.id === 'fruit').pct, 0);
+    assert.ok(geenFruit.parts.find((x) => x.id === 'fruit').loss > 9);
+  });
+  test('weekStart geeft de maandag', () => {
+    assert.equal(weekStart('2026-12-25'), '2026-12-21');
+    assert.equal(weekStart('2026-12-21'), '2026-12-21');
+    assert.equal(weekStart('2026-12-27'), '2026-12-21');
+  });
+  test('weektrend en weekoverzicht: betere week geeft hogere score en benoemt de winst', () => {
+    const meals = [];
+    for (let i = 0; i < 5; i++) meals.push(day(addDays('2026-01-05', i), perfect.filter((x) => x[0] !== 'appel' && x[0] !== 'broccoli')));
+    for (let i = 0; i < 5; i++) meals.push(day(addDays('2026-01-12', i), perfect.filter((x) => x[0] !== 'broccoli')));
+    const S = mk(meals);
+    const tr = weeklyTrend((to) => ({ a: assessWeek(S, 'k', to, '1-3'), grp: '1-3' }), '2026-01-16', 3);
+    assert.equal(tr.length, 3); assert.equal(tr[0].sc, null); assert.equal(tr[2].from, '2026-01-12'); assert.ok(tr[2].current);
+    assert.ok(tr[2].sc.score > tr[1].sc.score);
+    const rv = weekReview(tr[2], tr[1]);
+    assert.ok(rv.delta > 0);
+    assert.deepEqual(rv.better.map((x) => x.label), ['Fruit']);
+    assert.equal(rv.gains[0].id, 'groente');
+    assert.ok(tr[2].sc.weekGroups && rv.gains.some((x) => x.id === 'vis'));
+  });
+  test('weekgroepen tellen niet mee bij minder dan 5 ingevoerde dagen', () => {
+    const S = mk([day('2026-01-05', perfect), day('2026-01-06', perfect)]);
+    const sc = scoreWeek(assessWeek(S, 'k', '2026-01-11', '1-3'), '1-3');
+    assert.equal(sc.weekGroups, false); assert.equal(sc.score, 100);
+  });
+  test('zout en suiker: alleen uit producten met bekende samenstelling, suiker alleen als die is toegevoegd', () => {
+    const c = (id, nut) => ({ ...getFood('pindakaas', []), id, base: 'pindakaas', st: 'uit', product: id, nut });
+    const S = mk([{ id: 'm', d: '2026-01-05', m: 'lunch', it: [{ f: 'P1', n: 'a', a: { k: 20 } }, { f: 'P2', n: 'b', a: { k: 100 } }, { f: 'melk', n: 'melk', a: { k: 150 } }] }],
+      [c('P1', { z: 1, su: 10, sa: 1 }), c('P2', { z: 0.5, su: 5, sa: 0 })]);
+    const a = assessWeek(S, 'k', '2026-01-05', '4-9');
+    assert.ok(Math.abs(a.nut.salt - 0.7) < 1e-9); assert.ok(Math.abs(a.nut.sugar - 2) < 1e-9);
+    assert.equal(a.nut.known, 2); assert.equal(a.nut.items, 3);
+    assert.equal(a.nut.saltTop[0].label, 'P2'); assert.equal(a.nut.sugarTop.length, 1);
   });
 }

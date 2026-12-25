@@ -39,6 +39,7 @@ export const UNDER = 0.8, OVER = 1.25; // marges van de app rond de richtlijn
 export function dayStats(S, childId, date, grp) {
   const t = {}, out = [], geel = [], unsure = [], warns = [], variety = new Set();
   let items = 0, treats = 0, zoet = 0, dag = 0, week = 0;
+  const q = { in: 0, geel: 0, uit: 0, '?': 0 }, nut = { salt: 0, sugar: 0, known: 0, src: [] };
   const snackMeals = new Set();
   for (const meal of S.meals) {
     if (meal.d !== date) continue;
@@ -49,6 +50,14 @@ export function dayStats(S, childId, date, grp) {
       const st = statusFor(food, grp);
       if (st === 'neutraal' || st === 'geen') continue;
       items++;
+      q[st] = (q[st] || 0) + 1;
+      // Zout en suiker uit producten waarvan de samenstelling bekend is (waarden per 100 g).
+      if (food.nut) {
+        const gram = food.vak === 'ei' ? g * 50 : g;
+        const salt = (food.nut.z || 0) * gram / 100, sugar = food.nut.sa ? (food.nut.su || 0) * gram / 100 : 0;
+        nut.salt += salt; nut.sugar += sugar; nut.known++;
+        nut.src.push({ label: food.product || it.n || food.name, salt, sugar });
+      }
       const label = it.n || food.name;
       if (food.vak === 'vlees') {
         t.vlees = (t.vlees || 0) + g;
@@ -74,7 +83,7 @@ export function dayStats(S, childId, date, grp) {
       if (meal.m === 'tussen') snackMeals.add(meal.id);
     }
   }
-  return { t, out, geel, unsure, warns, variety, items, treats, zoet, dag, week, snacks: snackMeals.size };
+  return { t, q, nut, out, geel, unsure, warns, variety, items, treats, zoet, dag, week, snacks: snackMeals.size };
 }
 
 // Beoordeling over `days` dagen t/m endDate (standaard 7). Dagnormen: gemiddelde over volledig ingevulde dagen.
@@ -119,6 +128,8 @@ export function assessWeek(S, childId, endDate, grp, days = 7) {
     groenteSoorten: [...variety].filter((v) => v.startsWith('groente:')).length,
     fruitSoorten: [...variety].filter((v) => v.startsWith('fruit:')).length,
     vitd: dates.filter((d) => S.vitd[`${d}|${childId}`]).length,
+    q: Object.fromEntries(['in', 'geel', 'uit', '?'].map((k) => [k, dayList.reduce((s, x) => s + (x.q[k] || 0), 0)])),
+    nut: nutrients(full),
   };
 }
 
@@ -179,7 +190,7 @@ export function advise(a, grp) {
   for (const e of a.out) {
     if (usedOut.has(e.food.id) || !e.food.swap || e.food.treat || e.food.zoet) continue;
     // Toegevoegde suiker weegt zwaarder dan zout of vet.
-    const sugar = /suiker toegevoegd/.test(e.food.why || '');
+    const sugar = /(^|; )suiker toegevoegd/.test(e.food.why || '');
     list.push({ prio: 30 + Math.min(e.n, 5) * 2 + (sugar ? 12 : 0), kind: 'swap', title: `Buiten de Schijf: ${names(e)}${e.n > 1 ? ` (${e.n}×)` : ''}`,
       text: `${e.food.why ? `Reden: ${e.food.why}. ` : ''}${e.food.swap}`, src: 'criteria' });
   }
@@ -201,4 +212,91 @@ export function advise(a, grp) {
 // Groepen die op koers zijn, voor een positieve samenvatting.
 export function goodGroups(a) {
   return a.rows.filter((r) => r.status === 'ok' && GL[r.id].kind !== 'max').map((r) => GL[r.id].short || GL[r.id].label);
+}
+
+// Zout en suiker gemiddeld per volledige dag, met de grootste bronnen. Alleen producten met bekende samenstelling.
+function nutrients(full) {
+  const n = full.length || 1, src = new Map();
+  let salt = 0, sugar = 0, known = 0, items = 0;
+  for (const d of full) {
+    salt += d.nut.salt; sugar += d.nut.sugar; known += d.nut.known; items += d.items;
+    for (const x of d.nut.src) { const e = src.get(x.label) || { label: x.label, salt: 0, sugar: 0 }; e.salt += x.salt; e.sugar += x.sugar; src.set(x.label, e); }
+  }
+  const top = (k) => [...src.values()].filter((e) => e[k] > 0).sort((a, b) => b[k] - a[k]).slice(0, 4).map((e) => ({ label: e.label, v: e[k] / n, share: e[k] / (k === 'salt' ? salt : sugar) }));
+  return { days: full.length, salt: salt / n, sugar: sugar / n, known, items, saltTop: top('salt'), sugarTop: top('sugar') };
+}
+
+// ---------- Score (rekenregel van de app, op basis van de normen van het Voedingscentrum) ----------
+// 60 punten voor genoeg van elke groep, 40 punten voor de kwaliteit van de keuzes.
+export const SCORE_WEIGHTS = { groente: 2, fruit: 2, brood: 1.5, graan: 1, zuivel: 1.5, kaas: 0.5, vetten: 0.5, noten: 1, dranken: 1,
+  peulvruchten: 1, vis: 1, ei: 0.5, vlees: 0.5 };
+export const QUALITY = { in: 1, geel: 0.75, '?': 0.5, uit: 0 };
+function scoreFrom(values, q, grp, ids) {
+  const norms = NORMS[grp]; if (!norms) return null;
+  const parts = [];
+  for (const id of ids) {
+    const g = GL[id], [min, max] = norms[id] || [null, null], w = SCORE_WEIGHTS[id];
+    if (!w || min === null) continue;
+    const v = values[id] || 0;
+    const pct = g.kind === 'max' ? (v <= max ? 1 : max / v) : Math.min(1, min ? v / min : 1);
+    parts.push({ id, label: g.short || g.label, pct, value: v, min, max, unit: g.unit, period: g.period, kind: g.kind, weight: w });
+  }
+  const wsum = parts.reduce((s, x) => s + x.weight, 0) || 1;
+  for (const x of parts) x.loss = 60 * (x.weight / wsum) * (1 - x.pct);
+  const n = q.in + q.geel + q.uit + q['?'];
+  const quality = n ? (q.in * QUALITY.in + q.geel * QUALITY.geel + q['?'] * QUALITY['?']) / n : 0;
+  const basis = 60 * parts.reduce((s, x) => s + x.weight * x.pct, 0) / wsum, keuzes = 40 * quality;
+  return { score: Math.round(basis + keuzes), basis, keuzes, quality, q, parts };
+}
+const DAY_IDS = GROUPS.filter((g) => g.period === 'day').map((g) => g.id);
+const WEEK_IDS = GROUPS.filter((g) => g.period === 'week' && !g.derived).map((g) => g.id);
+export function scoreDay(st, grp) {
+  if (!st.items) return null;
+  return scoreFrom(st.t, st.q, grp, DAY_IDS);
+}
+// Weekgroepen (vis, peulvruchten, ei, vlees) tellen pas mee bij minstens 5 ingevoerde dagen; anders is de week te onvolledig.
+export function scoreWeek(a, grp) {
+  if (!a.fullDays) return null;
+  const values = Object.fromEntries(a.rows.map((r) => [r.id, r.value || 0]));
+  const sc = scoreFrom(values, a.q, grp, a.loggedDays >= 5 ? [...DAY_IDS, ...WEEK_IDS] : DAY_IDS);
+  if (sc) { sc.fullDays = a.fullDays; sc.loggedDays = a.loggedDays; sc.weekGroups = a.loggedDays >= 5; }
+  return sc;
+}
+
+// Maandag van de week waarin de datum valt.
+export function weekStart(dateIso) {
+  const [y, m, d] = dateIso.split('-').map(Number);
+  const wd = (new Date(y, m - 1, d).getDay() + 6) % 7;
+  return addDays(dateIso, -wd);
+}
+// Kalenderweken (maandag t/m zondag), oudste eerst. assess(endDate) levert de beoordeling van de 7 dagen t/m endDate.
+export function weeklyTrend(assess, today, weeks = 8) {
+  const out = [], start = weekStart(today);
+  for (let i = weeks - 1; i >= 0; i--) {
+    const from = addDays(start, -7 * i), to = addDays(from, 6);
+    const { a, grp } = assess(to);
+    out.push({ from, to, current: i === 0, a, grp, sc: scoreWeek(a, grp) });
+  }
+  return out;
+}
+// Vergelijkt een week met de week ervoor: wat ging beter, wat minder, en waar de meeste punten liggen.
+export function weekReview(cur, prev) {
+  if (!cur?.sc) return null;
+  const gains = cur.sc.parts.filter((x) => x.loss >= 1.5).sort((x, y) => y.loss - x.loss).slice(0, 3)
+    .map((x) => ({ id: x.id, label: x.label, points: Math.round(x.loss), value: x.value, min: x.min, max: x.max, unit: x.unit, period: x.period, kind: x.kind, tip: TIPS[x.id] }));
+  const keuzeLoss = Math.round(40 - cur.sc.keuzes);
+  const better = [], worse = [];
+  if (prev?.sc) {
+    const pm = Object.fromEntries(prev.sc.parts.map((x) => [x.id, x]));
+    for (const x of cur.sc.parts) {
+      const o = pm[x.id]; if (!o) continue;
+      const d = x.pct - o.pct;
+      if (d >= 0.15) better.push({ label: x.label, from: o.pct, to: x.pct });
+      if (d <= -0.15) worse.push({ label: x.label, from: o.pct, to: x.pct });
+    }
+    const dq = cur.sc.quality - prev.sc.quality;
+    if (dq >= 0.1) better.push({ label: 'Keuzes in de Schijf', from: prev.sc.quality, to: cur.sc.quality });
+    if (dq <= -0.1) worse.push({ label: 'Keuzes in de Schijf', from: prev.sc.quality, to: cur.sc.quality });
+  }
+  return { score: cur.sc.score, delta: prev?.sc ? cur.sc.score - prev.sc.score : null, gains, keuzeLoss, better, worse };
 }

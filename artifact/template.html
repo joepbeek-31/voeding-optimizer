@@ -142,6 +142,31 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
 .answer { white-space: pre-wrap; font-size: .95rem; }
 .card > h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 650; }
+.hero { display: flex; align-items: center; gap: 14px; }
+.hero .big { font-size: 3rem; line-height: 1; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.hero .ht { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.delta { font-size: .85rem; font-weight: 650; color: var(--muted); }
+.delta.up { color: var(--ok); } .delta.down { color: var(--uit); }
+.trendwrap { position: relative; padding-left: 26px; }
+.trendwrap .gl { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--line); font-size: .65rem; color: var(--muted); line-height: 1; pointer-events: none; }
+.trendwrap .gl span { position: absolute; left: 0; top: -.35rem; background: var(--surface); padding-right: 4px; }
+.trend { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; }
+.tw { border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: stretch; gap: 4px; border-radius: 8px; }
+.tw .tb { position: relative; height: 110px; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--line); }
+.tw .tb i { display: block; width: 62%; max-width: 26px; border-radius: 4px 4px 0 0; background: var(--accent); opacity: .4; }
+.tw .tb i.few { background: repeating-linear-gradient(135deg, var(--accent) 0 3px, transparent 3px 6px); }
+.tw .tb .none { width: 10px; height: 2px; background: var(--line); margin-bottom: 6px; border-radius: 1px; }
+.tw[aria-pressed="true"] .tb i { opacity: 1; }
+.tw .tv { position: absolute; left: 0; right: 0; text-align: center; font-size: .72rem; font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
+.tw .tx { font-size: .66rem; color: var(--muted); text-align: center; white-space: nowrap; padding: 2px 0 4px; border-radius: 6px; }
+.tw[aria-pressed="true"] .tx { background: var(--accent-soft); color: var(--ink); font-weight: 650; }
+.tw:disabled { cursor: default; }
+.gain { display: flex; flex-direction: column; gap: 3px; padding: 10px 0; border-top: 1px solid var(--line); }
+.gain:first-of-type { border-top: 0; padding-top: 0; }
+.gain .gt b { font-weight: 600; } .gain .pts { color: var(--ok); font-weight: 650; white-space: nowrap; }
+.scorechip { font-size: .82rem; font-weight: 650; background: var(--accent-soft); border-radius: 99px; padding: 4px 10px; font-variant-numeric: tabular-nums; }
+table.tbl { width: 100%; border-collapse: collapse; font-size: .85rem; margin-top: 6px; }
+table.tbl td, table.tbl th { text-align: left; padding: 5px 4px; border-bottom: 1px solid var(--line); font-weight: 400; } table.tbl th { color: var(--muted); }
 details > summary { cursor: pointer; }
 [hidden] { display: none !important; }
 </style>
@@ -191,11 +216,6 @@ details > summary { cursor: pointer; }
   <div id="view-inzicht" hidden>
     <div class="stackv">
       <div id="insightKids" class="tabs" role="tablist" aria-label="Kind" hidden></div>
-      <div class="chips" id="periods" role="group" aria-label="Periode">
-        <button class="chip" data-days="7" aria-pressed="true">7 dagen</button>
-        <button class="chip" data-days="30" aria-pressed="false">30 dagen</button>
-        <button class="chip" data-days="90" aria-pressed="false">90 dagen</button>
-      </div>
       <div id="insight" class="stackv"></div>
     </div>
   </div>
@@ -231,6 +251,7 @@ details > summary { cursor: pointer; }
       <h2>Over de berekening</h2>
       <p class="note" id="normVersion"></p>
       <p class="note">Producten zijn ingedeeld volgens de criteria per productgroep van het Voedingscentrum. Voor gekochte producten waar het etiket beslist, zijn ingrediënten en voedingswaarden opgezocht in Open Food Facts (open database, ODbL) en aan die criteria getoetst. Grammen per portie zijn schattingen. Producten buiten de Schijf tellen niet mee voor hun groep; vlees telt altijd mee voor de bovengrens.</p>
+      <p class="note"><strong>Score</strong> (0–100) is een rekenregel van de app. 60 punten: hoeveel van de richtlijn per groep is gehaald (groente en fruit wegen het zwaarst; meer dan de richtlijn levert niets extra op). 40 punten: de keuzes, geteld per ingevoerd product (groen telt volledig, geel voor driekwart, niet beoordeeld voor de helft, rood niet). Dagen met "Niet alles ingevoerd" tellen niet mee.</p>
       <p class="note"><strong>Geel</strong> is een keuze van de app, niet van het Voedingscentrum: het product hoort bij een groep van de Schijf, er is geen of heel weinig suiker toegevoegd (hooguit 5 g suiker per 100 g), en zout, vet of vezel wijkt hooguit een factor 1,5 af van de grens. Bij groepen waar geen zout toegevoegd mag zijn, is de grens voor geel 1,1 g zout per 100 g. Geel telt mee voor de groep. Gewone kaas is voor 1–3 jaar een stap strenger.</p>
       <p class="note">Deze pagina is een hulpmiddel en geen medisch of diëtistisch advies.</p>
       <div id="sources" class="fine"></div>
@@ -358,7 +379,7 @@ function addFamilyQuestions(d) {
 }
 
 let db = null, sample = null, kids = [], prefs = {}, products = [], mealDocs = [], dayFlags = {};
-let day = today, draft = null, ctl = null, sheet = null, insightKid = null, period = 7, askCtl = null;
+let day = today, draft = null, ctl = null, sheet = null, insightKid = null, insightWeek = null, askCtl = null;
 
 const ERR = {
   not_granted: 'Je hebt de pagina geen toestemming gegeven om Claude te gebruiken.',
@@ -644,6 +665,8 @@ function renderKidSums() {
     };
     if (grp === '1-3') flags.append(flag('vitd', 'Vitamine D'));
     flags.append(flag('partial', 'Niet alles ingevoerd'));
+    const sc = grp && !f.partial ? scoreDay(st, grp) : null;
+    if (sc) { const c = el('span', 'scorechip', `Score ${sc.score}`); c.title = 'Score van 0 tot 100 voor deze dag'; kh.append(c); }
     kh.append(flags); w.append(kh);
     if (grp) {
       const minis = el('div', 'minis');
@@ -657,7 +680,7 @@ function renderKidSums() {
     }
     box.append(w);
   }
-  box.append(el('p', 'fine', 'Balkjes: zoveel van de dagnorm is ingevoerd. Details en tips staan bij Inzichten.'));
+  box.append(el('p', 'fine', 'Balkjes: zoveel van de dagnorm is ingevoerd. De score (0–100) en waar de winst zit, staan bij Inzichten.'));
 }
 
 // ---------- Paneel: product en hoeveelheid wijzigen ----------
@@ -798,11 +821,11 @@ function buildState(grp) {
   const seen = new Set();
   const fid = (i) => {
     const f = getFood(i.food, []), st = stOf(i.food, grp, i.product);
-    if (st === statusFor(f, grp) && !prodOf(i.product)?.a) return i.food;
+    if (st === statusFor(f, grp) && !prodOf(i.product)?.a && !prodOf(i.product)?.v) return i.food;
     const id = `own:${i.food}:${st}:${prodOf(i.product) ? i.product : ''}`;
     if (!seen.has(id)) {
       seen.add(id);
-      const c = { ...f, id, base: i.food, st, out13: false, product: prodOf(i.product) ? i.product : '', why: ownOf(i.product) ? 'eigen oordeel' : prodOf(i.product)?.a?.w || '' };
+      const c = { ...f, id, base: i.food, st, out13: false, product: prodOf(i.product) ? i.product : '', why: ownOf(i.product) ? 'eigen oordeel' : prodOf(i.product)?.a?.w || '', nut: prodOf(i.product)?.v || null };
       ownFoods.set(id, c); S.custom.push(c);
     }
     return id;
@@ -821,6 +844,9 @@ function buildState(grp) {
 
 function section(title) { const c = el('section', 'card'); c.append(el('h2', null, title)); return c; }
 
+const fmtDM = (d) => new Date(d + 'T12:00').toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }).replace('.', '');
+const weekName = (w) => (w.current ? 'Deze week' : w.to === addDays(weekStart(today), -1) ? 'Vorige week' : `Week van ${fmtDM(w.from)}`);
+const pctTxt = (v) => `${Math.round(v * 100)}%`;
 function renderInsight() {
   const box = $('insight'); box.replaceChildren();
   const ks = $('insightKids'); ks.replaceChildren(); ks.hidden = kids.length < 2;
@@ -828,26 +854,83 @@ function renderInsight() {
   if (!kids.some((k) => k.id === insightKid)) insightKid = kids[0].id;
   for (const k of kids) { const b = el('button', null, k.name); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k.id === insightKid)); b.onclick = () => { insightKid = k.id; renderInsight(); }; ks.append(b); }
   const k = kids.find((x) => x.id === insightKid);
-  const grp = kidGrp(k);
-  if (!grp) { box.append(el('p', 'note', `Geen norm beschikbaar voor ${k.name}. Controleer de geboortemaand onder Instellingen.`)); return; }
-  const S = buildState(grp);
-  const a = assessWeek(S, k.id, today, grp, period);
-  if (!a.loggedDays) { box.append(el('p', 'note', `Nog geen invoer voor ${k.name} in deze periode.`)); return; }
-  box.append(el('p', 'note', `${a.loggedDays} van ${period} dagen ingevoerd, waarvan ${a.fullDays} volledig. Per-daggroepen zijn het gemiddelde over de volledige dagen.`));
+  if (!kidGrp(k)) { box.append(el('p', 'note', `Geen norm beschikbaar voor ${k.name}. Controleer de geboortemaand onder Instellingen.`)); return; }
+  const states = {};
+  const trend = weeklyTrend((to) => { const g = kidGrp(k, to) || kidGrp(k); states[g] ||= buildState(g); return { a: assessWeek(states[g], k.id, to, g), grp: g }; }, today, 8);
+  if (!trend.some((w) => w.a.loggedDays)) { box.append(el('p', 'note', `Nog geen invoer voor ${k.name} in de afgelopen 8 weken.`)); return; }
+  const sel = trend.find((w) => w.from === insightWeek && w.a.loggedDays) || [...trend].reverse().find((w) => w.sc) || [...trend].reverse().find((w) => w.a.loggedDays);
+  const prev = trend[trend.indexOf(sel) - 1];
+  const { a, grp } = sel, S = states[grp], norms = NORMS[grp];
+  const rv = weekReview(sel, prev);
 
-  // Tips
-  const adv = advise(a, grp);
-  const tips = section('Tips');
+  // Score en trend
+  const hero = section('Score');
+  const top = el('div', 'hero'); const ht = el('div', 'ht');
+  ht.append(el('strong', null, weekName(sel)), el('span', 'fine', `${fmtDM(sel.from)} t/m ${fmtDM(sel.to)} · ${a.loggedDays} ${a.loggedDays === 1 ? 'dag' : 'dagen'} ingevoerd, ${a.fullDays} volledig`));
+  if (rv?.delta != null) ht.append(el('span', 'delta ' + (rv.delta > 0 ? 'up' : rv.delta < 0 ? 'down' : ''), rv.delta === 0 ? 'Gelijk aan de week ervoor' : `${rv.delta > 0 ? '▲ +' : '▼ −'}${Math.abs(rv.delta)} ten opzichte van de week ervoor`));
+  top.append(el('span', 'big', sel.sc ? String(sel.sc.score) : '–'), ht); hero.append(top);
+  if (sel.sc) {
+    for (const [label, v, max] of [['Genoeg van elke groep', sel.sc.basis, 60], ['Keuzes in de Schijf', sel.sc.keuzes, 40]]) {
+      const row = el('div', 'grow'); const gt = el('div', 'gt'); gt.append(el('b', null, label), el('span', null, `${Math.round(v)} van ${max} punten`));
+      const bar = el('div', 'bar ok'); const f = el('b'); f.style.width = `${(v / max) * 100}%`; bar.append(f); row.append(gt, bar); hero.append(row);
+    }
+    if (a.fullDays < 3) hero.append(el('p', 'fine', 'Gebaseerd op minder dan 3 volledige dagen; de score is dan minder betrouwbaar.'));
+  } else hero.append(el('p', 'note', 'Geen score: in deze week is geen dag volledig ingevoerd.'));
+  const tw = el('div', 'trendwrap');
+  for (const [v, t] of [[100, '100'], [50, '50']]) { const gl = el('div', 'gl'); gl.style.top = `${110 - v * 1.1}px`; gl.append(el('span', null, t)); tw.append(gl); }
+  const ch = el('div', 'trend'); ch.setAttribute('role', 'group'); ch.setAttribute('aria-label', 'Score per week, laatste 8 weken');
+  for (const w of trend) {
+    const b = el('button', 'tw'); b.type = 'button'; b.setAttribute('aria-pressed', String(w === sel)); b.disabled = !w.a.loggedDays;
+    const tb = el('span', 'tb');
+    if (w.sc) {
+      const bar = el('i', w.a.fullDays < 3 ? 'few' : ''); bar.style.height = `${Math.max(3, w.sc.score)}%`; tb.append(bar);
+      if (w === sel || w.current) { const tv = el('span', 'tv', String(w.sc.score)); tv.style.bottom = `calc(${Math.max(3, w.sc.score)}% + 2px)`; tb.append(tv); }
+    } else tb.append(el('span', 'none'));
+    const label = `${weekName(w)}: ${w.sc ? `score ${w.sc.score}, ${w.a.fullDays} volledige dagen` : w.a.loggedDays ? 'geen volledige dag' : 'geen invoer'}`;
+    b.title = label; b.setAttribute('aria-label', label);
+    b.append(tb, el('span', 'tx', fmtDM(w.from)));
+    b.onclick = () => { insightWeek = w.from; renderInsight(); };
+    ch.append(b);
+  }
+  tw.append(ch); hero.append(tw);
+  hero.append(el('p', 'fine', 'Score per week (maandag t/m zondag). Tik op een week om die te bekijken. Gestreept: minder dan 3 volledige dagen.'));
+  const tdet = el('details'); tdet.append(el('summary', 'link', 'Toon als tabel'));
+  const tbl = el('table', 'tbl'); const hr = el('tr'); for (const h of ['Week vanaf', 'Score', 'Volledige dagen']) hr.append(el('th', null, h)); tbl.append(hr);
+  for (const w of trend) { const tr = el('tr'); tr.append(el('td', null, fmtDM(w.from)), el('td', null, w.sc ? String(w.sc.score) : '–'), el('td', null, String(w.a.fullDays))); tbl.append(tr); }
+  tdet.append(tbl); hero.append(tdet);
+  box.append(hero);
+
+  // Waar zit de winst
+  if (sel.sc) {
+    const win = section('Waar zit de winst');
+    const amount = (x) => x.kind === 'max' ? `${numNl(x.value)} g per week, richtlijn maximaal ${numNl(x.max)}`
+      : `${x.period === 'day' ? 'gemiddeld ' : ''}${numNl(x.value, x.unit === 'st' ? 1 : 0)} van ${numNl(x.min)}${x.unit === 'st' ? '' : ' ' + x.unit} per ${x.period === 'day' ? 'dag' : 'week'}`;
+    const gain = (title, pts, lines) => { const g = el('div', 'gain'); const gt = el('div', 'gt'); gt.append(el('b', null, title), el('span', 'pts', `+${pts} ${pts === 1 ? 'punt' : 'punten'}`)); g.append(gt); for (const l of lines) if (l) g.append(el('p', 'fine', l)); return g; };
+    const rows = rv.gains.map((x) => ({ pts: x.points, node: gain(x.label, x.points, [amount(x), x.tip]) }));
+    const n = a.q.in + a.q.geel + a.q.uit + a.q['?'];
+    if (rv.keuzeLoss >= 2) rows.push({ pts: rv.keuzeLoss, node: gain('Keuzes in de Schijf', rv.keuzeLoss, [`${a.q.uit} van ${n} ingevoerde producten buiten de Schijf${a.q['?'] ? `, ${a.q['?']} niet beoordeeld` : ''}.`,
+      a.out.length ? `Vaakst: ${a.out.slice(0, 3).map((e) => `${e.food.product ? shortName(e.food.product) : [...e.labels][0]} (${e.n}×)`).join(', ')}.` : '']) });
+    rows.sort((x, y) => y.pts - x.pts).slice(0, 4).forEach((r) => win.append(r.node));
+    if (!rows.length) win.append(el('p', 'note', 'Alles op koers in deze week.'));
+    const chg = (list) => list.map((x) => `${x.label} (${pctTxt(x.from)} → ${pctTxt(x.to)})`).join(', ');
+    if (rv.better.length) win.append(el('p', 'note', `Beter dan de week ervoor: ${chg(rv.better)}.`));
+    if (rv.worse.length) win.append(el('p', 'note', `Minder dan de week ervoor: ${chg(rv.worse)}.`));
+    win.append(el('p', 'fine', `Punten: zoveel stijgt de score als dit onderdeel helemaal op de richtlijn zit.${sel.sc.weekGroups ? '' : ' Vis, peulvruchten, ei en vlees tellen pas mee bij minstens 5 ingevoerde dagen in de week.'}`));
+    box.append(win);
+  }
+
+  // Aandachtspunten (alles wat niet over hoeveelheden per groep gaat)
+  const adv = advise(a, grp).filter((x) => x.kind !== 'gap' && !(x.kind === 'over' && sel.sc?.weekGroups));
   const tipEl = (x) => { const t = el('div', 'tip ' + x.kind); t.append(el('strong', null, x.title), el('p', null, x.text)); if (SRC[x.src]) { const l = el('a', null, 'Bron: ' + SRC[x.src].title); l.href = SRC[x.src].url; l.target = '_blank'; l.rel = 'noopener'; t.append(l); } return t; };
-  if (!adv.length) tips.append(el('p', 'note', 'Geen aandachtspunten in deze periode.'));
-  adv.slice(0, 3).forEach((x) => tips.append(tipEl(x)));
-  if (adv.length > 3) { const det = el('details'); det.append(el('summary', 'link', `Nog ${adv.length - 3} punten`)); adv.slice(3).forEach((x) => det.append(tipEl(x))); tips.append(det); }
-  tips.append(el('p', 'fine', 'De volgorde en de marges (−20% / +25%) zijn keuzes van de app.'));
-  box.append(tips);
+  if (adv.length) {
+    const tips = section('Aandachtspunten');
+    adv.slice(0, 3).forEach((x) => tips.append(tipEl(x)));
+    if (adv.length > 3) { const det = el('details'); det.append(el('summary', 'link', `Nog ${adv.length - 3} ${adv.length - 3 === 1 ? 'punt' : 'punten'}`)); adv.slice(3).forEach((x) => det.append(tipEl(x))); tips.append(det); }
+    box.append(tips);
+  }
 
   // Intake
-  const intake = section('Intake');
-  const norms = NORMS[grp];
+  const intake = section('Intake per groep');
   for (const r of a.rows) {
     const g = GROUPS.find((x) => x.id === r.id);
     const [min, max] = norms[r.id] || [null, null];
@@ -862,8 +945,22 @@ function renderInsight() {
     const fill = el('b'); fill.style.width = `${Math.min(100, (v / top) * 100)}%`; bar.append(fill);
     row.append(gt, bar); intake.append(row);
   }
-  intake.append(el('p', 'fine', `Norm: ${AGE_LABEL[grp]}, ${NORM_VERSION}.`));
+  intake.append(el('p', 'fine', `Per dag: gemiddelde over de volledige dagen. Norm: ${AGE_LABEL[grp]}, ${NORM_VERSION}.`));
   box.append(intake);
+
+  // Zout en suiker uit producten met bekende samenstelling
+  if (a.nut.days && a.nut.known) {
+    const nc = section('Zout en toegevoegde suiker');
+    const block = (title, v, top) => {
+      const w = el('div'); const gt = el('div', 'gt'); gt.append(el('b', null, title), el('span', null, `gemiddeld ${numNl(v, 1)} g per dag`)); w.append(gt);
+      for (const t of top) { const r = el('div', 'grow'); const g2 = el('div', 'gt'); g2.append(el('span', null, shortName(t.label)), el('span', null, `${numNl(t.v, 1)} g (${pctTxt(t.share)})`)); const bar = el('div', 'bar'); const f = el('b'); f.style.width = pctTxt(t.share); bar.append(f); r.append(g2, bar); w.append(r); }
+      if (!top.length) w.append(el('p', 'fine', 'Geen bronnen gevonden in deze week.'));
+      return w;
+    };
+    nc.append(block('Zout', a.nut.salt, a.nut.saltTop), block('Suiker uit producten met toegevoegde suiker', a.nut.sugar, a.nut.sugarTop));
+    nc.append(el('p', 'fine', `Meegerekend: ${a.nut.known} van ${a.nut.items} ingevoerde producten, namelijk die waarvan de samenstelling bekend is. Vers en zelfgekookt eten en zout uit de eigen keuken tellen niet mee, dus de echte inname is hoger. Gebruik dit vooral om de grootste bronnen te zien.`));
+    box.append(nc);
+  }
 
   // Verhoudingen
   const ratio = section('Verhoudingen');
@@ -915,7 +1012,7 @@ function renderInsight() {
 
   // Vraag het Claude
   const ask = section('Vraag het Claude');
-  ask.append(el('p', 'note', `Stel een vraag over wat ${k.name} at in deze periode, bijvoorbeeld “Hoe vaak at ${k.name} vis?” of “Waar komt het meeste suiker vandaan?”.`));
+  ask.append(el('p', 'note', `Stel een vraag over wat ${k.name} at in deze week, bijvoorbeeld “Hoe vaak at ${k.name} vis?” of “Waar komt het meeste suiker vandaan?”.`));
   const qi = el('textarea'); qi.style.minHeight = '70px'; qi.setAttribute('aria-label', 'Vraag');
   const qb = el('button', 'btn', 'Vraag'); const ans = el('p', 'answer');
   qb.onclick = async () => {
@@ -943,11 +1040,6 @@ Vraag: ${q}`, { signal: askCtl.signal, cache: false, onText: ({ text }) => { ans
   if (!sample) { qb.disabled = true; ans.textContent = 'Claude is in deze weergave niet beschikbaar.'; }
   box.append(ask);
 }
-for (const b of document.querySelectorAll('#periods [data-days]')) b.onclick = () => {
-  period = +b.dataset.days;
-  for (const x of document.querySelectorAll('#periods [data-days]')) x.setAttribute('aria-pressed', String(x === b));
-  renderInsight();
-};
 
 // ---------- Instellingen ----------
 let kidDraft = [];
