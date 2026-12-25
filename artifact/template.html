@@ -1,4 +1,5 @@
 <title>Kindervoeding</title>
+<meta name="claude:search" content="Voedingslogboek voor jonge kinderen. Je typt of dicteert wat de kinderen aten; Claude zet het om in maaltijden per kind, en de pagina vergelijkt de intake met de Schijf van Vijf van het Voedingscentrum. Drie tabbladen: invoer, inzichten met tips en verhoudingen, en instellingen. Ook wel eetdagboek of kindervoeding-tracker.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: één kolom met drie tabbladen bovenaan (Invoer, Inzichten, Instellingen); kaarten voor invoer, vragen, resultaat en analyses. */
@@ -144,6 +145,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
       <p id="kidMsg" class="note" hidden></p>
     </section>
     <section class="card">
+      <h2>Jullie boodschappen</h2>
+      <p class="note">Producten die jullie kopen. Claude gebruikt deze lijst om "boterham", "kaas" of "melk" aan jullie eigen product te koppelen, zodat er minder vragen komen.</p>
+      <p id="prodSummary" class="fine"></p>
+      <details><summary class="link">Bestelling toevoegen</summary>
+        <p class="fine">Plak de productlijst uit een AH-bestelmail of van een kassabon; één product per regel. Prijzen en aantallen worden genegeerd.</p>
+        <textarea id="prodPaste" aria-label="Productlijst"></textarea>
+        <button class="btn small" id="prodAdd">Toevoegen</button>
+        <p id="prodMsg" class="fine" hidden></p>
+      </details>
+      <details><summary class="link">Bekijk lijst</summary><div id="prodList"></div></details>
+    </section>
+    <section class="card">
       <h2>Onthouden producten</h2>
       <p class="note">Antwoorden die de app onthoudt, zodat hij er niet opnieuw naar vraagt. Verwijder er een als hij niet meer klopt.</p>
       <div id="prefList"></div>
@@ -176,7 +189,7 @@ const dotFor = (id, grp) => ({ in: 'in', uit: 'uit', '?': 'twijfel' }[statusFor(
 const SRC = Object.fromEntries(SOURCES.map((s) => [s.id, s]));
 
 let db = null, sample = null, kids = [], prefs = {}, draft = null, ctl = null;
-let savedDays = 3, mealDocs = [], dayFlags = {}, editing = null, confirmDel = null, insightKid = null, period = 7, askCtl = null;
+let products = [], savedDays = 3, mealDocs = [], dayFlags = {}, editing = null, confirmDel = null, insightKid = null, period = 7, askCtl = null;
 $('date').value = today;
 
 const ERR = {
@@ -202,6 +215,8 @@ function ageText(k) { const a = ageYears(k.birth, today); return a === null ? 'l
 function prompt(text, date) {
   const list = Object.values(FOODS).filter((f) => f.st !== 'neutraal' && f.st !== 'geen').map((f) => `${f.id} | ${f.name} | ${f.vak} | ${f.st}`).join('\n');
   const known = Object.entries(prefs).map(([term, p]) => `- "${term}" = ${p.food_id} (${p.label})`).join('\n') || '(nog geen)';
+  const bought = products.filter((p) => FOODS[p.f] && !['geen', 'neutraal'].includes(FOODS[p.f].st)).slice(0, 150)
+    .map((p) => `- ${p.n} = ${p.f}`).join('\n') || '(onbekend)';
   return `Je zet een vrije beschrijving van wat jonge kinderen aten om naar gestructureerde data voor een voedingslogboek.
 
 Kinderen: ${kids.map((k) => `${k.id} = ${k.name} (${ageText(k)})`).join(', ')}
@@ -210,17 +225,21 @@ Datum: ${date}
 Producttypes (id | naam | groep | status in de Schijf van Vijf: in, uit of ?):
 ${list}
 
-Bekende producten van dit gezin (gebruik deze en stel er dan geen vraag over):
+Bekende antwoorden van dit gezin (gebruik deze en stel er dan geen vraag over):
 ${known}
+
+Producten die dit gezin koopt, met food_id (meest gekocht eerst):
+${bought}
 
 Regels:
 1. Maak per kind en per moment een maaltijd. Momenten: ontbijt, tussen, lunch, avond; drinken zonder duidelijk moment krijgt moment null. Wordt geen kind genoemd, zet de maaltijd dan bij alle kinderen (kid null).
 2. Elk ingrediënt apart, ook smeersel en beleg. "2 boterhammen, 1 met boter en 1 met pindakaas" wordt: brood 2 sneden, boter 1 boterham besmeerd, pindakaas 1 boterham besmeerd.
 3. Kies per ingrediënt het best passende food_id uit de lijst; nooit een id buiten de lijst.
 4. Schat grams (ml voor drinken, aantal voor ei) voor een kind van deze leeftijd: snee brood 35, smeersel 5 per boterham, pindakaas of notenpasta 10 per boterham, plakje kaas 15, plakje vleeswaren 11, opscheplepel 50, stuk fruit 100, mandarijn 60, beker 150, plak cake 25. Zet in qty hoe je het zou zeggen ("2 sneden", "1 boterham besmeerd").
-5. Stel een vraag alleen als het antwoord de indeling in of buiten de Schijf verandert (welk brood, boter of margarine, welke pindakaas, puree zelfgemaakt of uit een pakje, welk merkproduct), of als de hoeveelheid van een hoofdbestanddeel onbekend is (vis, vlees, groente, aardappel, pasta, rijst, of fruit dat gedeeld lijkt). Vraag nooit naar de hoeveelheid smeersel of beleg. Eén vraag per onduidelijk product, ook als het vaker voorkomt. Hooguit 6 vragen.
-6. Elke vraag heeft 2 tot 5 korte antwoordopties. Een optie zet food_id en/of grams voor de items in item_keys. Geef bij productvragen een korte "remember"-term (bijv. "brood", "boter", "pindakaas") zodat het antwoord onthouden kan worden.
-7. Wordt er geen drinken genoemd, voeg dan een vraag toe met id "drinken", lege item_keys, en opties met "add": een lijst van {"name","food_id","grams"} die bij elk genoemd kind als drinken worden toegevoegd (bijv. water, halfvolle melk, beide, sap), plus een optie "Weet ik niet" zonder add.
+5. Koppel algemene woorden (boterham, kaas, melk, yoghurt, pindakaas, boter) aan de gekochte producten hierboven. Past er één product, of vallen alle passende producten in dezelfde Schijf-status, kies dat dan zonder vraag. Vraag alleen als passende gekochte producten verschillend zijn ingedeeld, en noem die producten dan als antwoordopties.
+6. Stel een vraag alleen als het antwoord de indeling in of buiten de Schijf verandert (welk brood, boter of margarine, welke pindakaas, puree zelfgemaakt of uit een pakje, welk merkproduct), of als de hoeveelheid van een hoofdbestanddeel onbekend is (vis, vlees, groente, aardappel, pasta, rijst, of fruit dat gedeeld lijkt). Vraag nooit naar de hoeveelheid smeersel of beleg. Eén vraag per onduidelijk product, ook als het vaker voorkomt. Hooguit 6 vragen.
+7. Elke vraag heeft 2 tot 5 korte antwoordopties. Een optie zet food_id en/of grams voor de items in item_keys. Geef bij productvragen een korte "remember"-term (bijv. "brood", "boter", "pindakaas") zodat het antwoord onthouden kan worden.
+8. Wordt er geen drinken genoemd, voeg dan een vraag toe met id "drinken", lege item_keys, en opties met "add": een lijst van {"name","food_id","grams"} die bij elk genoemd kind als drinken worden toegevoegd (bijv. water, halfvolle melk, beide, sap), plus een optie "Weet ik niet" zonder add.
 
 Antwoord met alleen JSON in precies deze vorm:
 {"meals":[{"kid":"k1","moment":"ontbijt","items":[{"key":"i1","name":"boterham","food_id":"brood_onbekend","grams":70,"qty":"2 sneden"}]}],
@@ -590,6 +609,32 @@ $('saveKids').onclick = async () => {
   try { await db.doc('config/kids').set({ list }); msg.textContent = list.some((k) => !k.birth) ? 'Opgeslagen. Zonder geboortemaand is er geen norm.' : 'Opgeslagen.'; }
   catch { msg.textContent = 'Opslaan mislukt.'; }
 };
+function renderProducts() {
+  const food = products.filter((p) => FOODS[p.f]?.st !== 'geen');
+  $('prodSummary').textContent = products.length ? `${food.length} voedingsproducten bekend.` : 'Nog geen boodschappen bekend.';
+  const box = $('prodList'); box.replaceChildren();
+  for (const p of food) {
+    const r = el('div', 'it'); const t = el('span', 'n'); t.append(el('span', null, p.n), el('small', null, `${FOODS[p.f]?.name || 'Niet herkend'} · ${p.c}× gekocht`));
+    const x = el('button', 'x', '×'); x.setAttribute('aria-label', `${p.n} verwijderen`);
+    x.onclick = async () => { try { await db.doc('config/products').set({ items: products.filter((q) => q !== p), updated: new Date().toISOString() }); } catch { /* blijft staan */ } };
+    r.append(el('i', 'dot ' + dotFor(p.f, '4-9')), t, x); box.append(r);
+  }
+}
+$('prodAdd').onclick = async () => {
+  const lines = $('prodPaste').value.split(/\r?\n/).map((l) => (l.trim().startsWith('|') ? l.split('|')[1] || '' : l)).join('\n');
+  const found = parseList(lines);
+  const msg = $('prodMsg'); msg.hidden = false;
+  if (!found.length) { msg.textContent = 'Geen producten gevonden in de tekst.'; return; }
+  const next = products.map((p) => ({ ...p }));
+  for (const r of found) {
+    const key = normalize(cleanName(r.name));
+    const ex = next.find((p) => normalize(cleanName(p.n)) === key);
+    if (ex) { ex.c += 1; ex.l = today; } else next.push({ n: r.name, f: matchFood(r.name).best?.id || '?', c: 1, l: today });
+  }
+  next.sort((a, b) => b.c - a.c);
+  try { await db.doc('config/products').set({ items: next, updated: new Date().toISOString() }); msg.textContent = `${found.length} regels verwerkt.`; $('prodPaste').value = ''; }
+  catch { msg.textContent = 'Opslaan mislukt.'; }
+};
 function renderPrefs() {
   const box = $('prefList'); box.replaceChildren();
   const ent = Object.entries(prefs);
@@ -625,6 +670,7 @@ function refreshAll() {
     renderKidRows(); refreshAll();
   }, () => clearTimeout(timer));
   db.doc('config/prefs').onSnapshot((s) => { prefs = s.exists ? s.data().items || {} : {}; renderPrefs(); });
+  db.doc('config/products').onSnapshot((s) => { products = s.exists ? s.data().items || [] : []; renderProducts(); });
   db.collection('days').limit(1000).onSnapshot((s) => { dayFlags = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); renderDayFlags(); if (!$('view-inzicht').hidden) renderInsight(); });
   db.collection('meals').orderBy('date', 'desc').limit(1000).onSnapshot((s) => {
     mealDocs = [...s.docs].sort((a, b) => (b.data().date + (b.data().createdAt || '')).localeCompare(a.data().date + (a.data().createdAt || '')));

@@ -38,7 +38,9 @@ const CASES = [
   ['Ola Raket', 'ijs'], ['AH Ketchup', 'saus'], ['AH Pastasaus basilicum', 'saus'], ['AH Bouillonblokjes', 'zout'], ['AH Pizza margherita', 'kant'],
   ['AH Tomatensoep', 'soep'], ['Olvarit groente', 'babyvoeding'], ['AH Kaneel', 'neutraal'],
   ['Pampers Baby-Dry', 'geen'], ['AH Toiletpapier', 'geen'], ['Dreft afwasmiddel', 'geen'], ['AH Vegetarische burger', 'vega'], ['AH Pannenkoekenmix', 'pannenkoek'],
-  ['Volkoren pannenkoeken', 'pannenkoek_vk'], ['AH Passata', 'passata'], ['AH Tomatenpuree', 'tomatenpuree'], ['AH Edamame', 'edamame'],
+  ['Volkoren pannenkoeken', 'pannenkoek_vk'], ['Farmer salade', 'komkommersalade'], ['Gezouten cashewnoten', 'noten_g'],
+  ['Geraspte kaas 48+', 'kaas48'], ['Krokante kipfiletschnitzel', 'kip_paneer'], ['Sojayoghurt naturel', 'sojayoghurt'],
+  ['Pilsener 0.0 6-pack', 'volwassen'], ['Kerrie saus', 'saus'], ['AH Passata', 'passata'], ['AH Tomatenpuree', 'tomatenpuree'], ['AH Edamame', 'edamame'],
 ];
 
 for (const [name, want] of CASES) {
