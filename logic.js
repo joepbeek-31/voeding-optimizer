@@ -64,9 +64,11 @@ export function dayStats(S, childId, date, grp) {
         t.vlees = (t.vlees || 0) + g;
         if (food.red) t.roodvlees = (t.roodvlees || 0) + g;
       }
-      if (st === 'in' || st === 'geel' || st === '?') {
+      // Vocht telt altijd mee, ook van dranken buiten de Schijf (keuze van de gebruiker); de keuze zelf blijft 'buiten'.
+      const counted = st === 'in' || st === 'geel' || st === '?';
+      if (food.drink || (food.vak === 'dranken' && !counted)) t.dranken = (t.dranken || 0) + g;
+      if (counted) {
         if (food.vak !== 'vlees' && NORM_IDS.has(food.vak)) t[food.vak] = (t[food.vak] || 0) + g;
-        if (food.drink) t.dranken = (t.dranken || 0) + g;
         if (st === '?') unsure.push({ food, label, g });
         if (st === 'geel') geel.push({ food, label, g });
         if (food.vak === 'vis') { visKeer++; if (FATTY_FISH.test(`${label} ${it.name || ''}`)) visVet++; }

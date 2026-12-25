@@ -24,7 +24,7 @@ test('kaas 30+ telt voor 4+ wel, voor 1-3 niet', () => {
   assert.equal(statusFor(FOODS.kaas30, '4-9'), 'in');
 });
 
-test('dagtotalen: buiten de Schijf telt niet mee, melk telt als drinken, vlees altijd voor bovengrens', () => {
+test('dagtotalen: buiten de Schijf telt niet mee voor de groep, vocht telt altijd als drinken, vlees altijd voor bovengrens', () => {
   const S = S0();
   S.meals.push(meal('2026-11-24', 'ontbijt', [['brood_volkoren', { a: 35, b: 70 }], ['brood_wit', { a: 35 }], ['melk', { a: 150 }]]));
   S.meals.push(meal('2026-11-24', 'avond', [['gehakt', { a: 40 }], ['kip', { a: 30 }], ['neutraal', { a: 2 }]]));
@@ -32,7 +32,7 @@ test('dagtotalen: buiten de Schijf telt niet mee, melk telt als drinken, vlees a
   const d = dayStats(S, 'a', '2026-11-24', '1-3');
   assert.equal(d.t.brood, 35);
   assert.equal(d.t.zuivel, 150);
-  assert.equal(d.t.dranken, 150);
+  assert.equal(d.t.dranken, 300); // melk 150 + sap 150: vocht telt altijd mee
   assert.equal(d.t.vlees, 70);
   assert.equal(d.t.roodvlees, 40);
   assert.deepEqual(d.out.map((o) => o.food.id).sort(), ['brood_wit', 'gehakt', 'koekje', 'sap']);
@@ -94,7 +94,7 @@ test('migratie van versie 1', () => {
   const d = dayStats(S, 'a', '2026-11-24', '1-3');
   assert.equal(d.t.brood, 35);
   assert.equal(d.t.zuivel, 150);
-  assert.equal(d.t.dranken, 150);
+  assert.equal(d.t.dranken, 151); // oude invoer telde sap per stuk (1)
   assert.equal(d.t.roodvlees, 50);
   assert.equal(d.t.groente, 60);
   assert.equal(d.zoet, 1);
@@ -212,4 +212,10 @@ test('week zonder vlees: norm voor peulvruchten en ei uit de kolom zonder vlees'
   S.meals.push(day('2026-03-07', [{ f: 'kip', a: { k: 30 } }]));
   const b = assessWeek(S, 'k', '2026-03-08', '1-3');
   assert.equal(b.noMeat, false); assert.equal(b.rows.find((r) => r.id === 'peulvruchten').min, 125);
+});
+
+test('vocht telt altijd mee, ook van dranken buiten de Schijf', () => {
+  const S = { meals: [{ id: 'm', d: '2026-03-02', m: 'lunch', it: [{ f: 'sap', a: { k: 100 } }, { f: 'water', a: { k: 100 } }, { f: 'melk', a: { k: 150 } }, { f: 'chocomel', a: { k: 50 } }, { f: 'toetje', a: { k: 75 } }] }], partial: {}, vitd: {}, custom: [] };
+  const st = dayStats(S, 'k', '2026-03-02', '1-3');
+  assert.equal(st.t.dranken, 400); assert.equal(st.t.zuivel, 150); assert.equal(st.q.uit, 3);
 });

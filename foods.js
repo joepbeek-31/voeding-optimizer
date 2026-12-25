@@ -192,8 +192,8 @@ vleessalade|Vlees- of vissalade|vlees|uit|kipkerriesalade,kip kerrie salade,huza
 vega|Vleesvervanger|vega|?|vegaburger,vegetarische burger,groenteburger,vega gehakt,vegagehakt,vegetarisch gehakt,vegetarische balletjes,vegakip,vegetarische kipstukjes,vegetarische stukjes,vivera,de vegetarische slager,garden gourmet,quorn,seitan,vegan burger,plantaardige burger,veggie burger,vegaschnitzel,vegetarische schnitzel,vegaworst,vegetarische nuggets|portie:50|||In de Schijf als het verrijkt is met ijzer en vitamine B12 en niet te zout; controleer het etiket.
 vega_beleg|Vegetarische vleeswaren|vega|uit|vegetarische vleeswaren,vega vleeswaren,vegetarische boterhamworst,vega beleg,plantaardig beleg|plak:11|k=d|Kies kaas 30+, ei, hummus of notenpasta.
 melk|Halfvolle/magere melk|zuivel|in|melk,halfvol melk,mager melk,melk halfvol,melk mager,koemelk,verse melk,houdbare melk,lactosevrije melk,weidemelk,bio melk,melk 0procent|beker:150 glas:200 el:15|drink ml
-melk_vol|Volle melk|zuivel|uit|vol melk,melk vol,boerenmelk|beker:150 glas:200|ml|Kies halfvolle of magere melk.
-melk_rauw|Rauwe melk|zuivel|uit|rauwe melk,rauwmelks,ongepasteuriseerde melk|beker:150|ml w13=rauwmelk|Kies halfvolle of magere melk.
+melk_vol|Volle melk|zuivel|uit|vol melk,melk vol,boerenmelk|beker:150 glas:200|drink ml|Kies halfvolle of magere melk.
+melk_rauw|Rauwe melk|zuivel|uit|rauwe melk,rauwmelks,ongepasteuriseerde melk|beker:150|drink ml w13=rauwmelk|Kies halfvolle of magere melk.
 karnemelk|Karnemelk|zuivel|in|karnemelk|beker:150 glas:200|drink ml
 yoghurt|Halfvolle/magere yoghurt|zuivel|in|halfvol yoghurt,mager yoghurt,yoghurt halfvol,yoghurt mager,yoghurt 0procent,skyr,skyr naturel,biogarde|schaal:75 el:15 beker:150|ml
 yoghurt_onb|Yoghurt|zuivel|?|yoghurt,yoghurt naturel,naturel yoghurt|schaal:75 el:15 beker:150|ml not=sojayoghurt,soja||Kies halfvolle of magere yoghurt zonder suiker.
@@ -201,15 +201,15 @@ yoghurt_vol|Volle/Griekse yoghurt|zuivel|uit|vol yoghurt,yoghurt vol,griekse yog
 toetje|Vruchtenyoghurt/vla/toetje|zuivel|uit|vruchtenyoghurt,yoghurt @smaak,kinderyoghurt,danoontje,petit filou,yoghurt met vruchten,fruityoghurt,toetje,toetjes,dessert,monte,mona,pudding,chocoladepudding,vla,vanillevla,chocoladevla,griesmeelpudding,rijstepap,rijstpap,kwarktoetje,kwark @smaak,vruchtenkwark,roomkwark,kwarkdessert|schaal:75|ml|Geef halfvolle yoghurt of magere kwark met vers fruit.
 kwark|Magere kwark|zuivel|in|mager kwark,kwark mager,kwark 0procent,platte kaas|schaal:75 el:20|ml
 kwark_onb|Kwark|zuivel|?|kwark,halfvol kwark,vol kwark|schaal:75 el:20|ml||Kies magere kwark.
-drinkyoghurt|Drinkyoghurt/zuiveldrank|zuivel|uit|drinkyoghurt,yoghurtdrank,yoghurtdrink,fristi,actimel,yakult,zuiveldrank,breaker,vifit|beker:150 pakje:200|ml zoet|Geef water of halfvolle melk.
-chocomel|Chocolademelk|zuivel|uit|chocolademelk,chocomel,choco melk,cacaomelk,chocomelk,warme chocolademelk|beker:150 pakje:200|ml zoet|Geef halfvolle melk of water.
+drinkyoghurt|Drinkyoghurt/zuiveldrank|zuivel|uit|drinkyoghurt,yoghurtdrank,yoghurtdrink,fristi,actimel,yakult,zuiveldrank,breaker,vifit|beker:150 pakje:200|drink ml zoet|Geef water of halfvolle melk.
+chocomel|Chocolademelk|zuivel|uit|chocolademelk,chocomel,choco melk,cacaomelk,chocomelk,warme chocolademelk|beker:150 pakje:200|drink ml zoet|Geef halfvolle melk of water.
 optimel|Light zuiveldrank|zuivel|in|optimel,breaker zero,light drinkyoghurt,drinkyoghurt light,zuiveldrank light|beker:150|drink ml
 room|Room/crème fraîche|zuivel|uit|slagroom,kookroom,room,creme fraiche,zure room,mascarpone,koffieroom,cremefraiche|el:20|ml k=d|Gebruik halfvolle melk of magere yoghurt in saus.
 sojadrink|Sojadrink (verrijkt)|zuivel|in|sojadrink,soja drink,sojamelk,alpro soja,erwtendrink|beker:150 el:15|drink ml not=bio,vanille,chocolade,choco,aardbei
-sojadrink_x|Sojadrink (bio of met smaak)|zuivel|uit|bio sojadrink,sojadrink bio,sojadrink vanille,sojadrink chocolade,soja chocolade,alpro vanille,alpro chocolade,bio sojamelk|beker:150|ml|Kies sojadrink verrijkt met calcium en vitamine B12 (niet biologisch).
+sojadrink_x|Sojadrink (bio of met smaak)|zuivel|uit|bio sojadrink,sojadrink bio,sojadrink vanille,sojadrink chocolade,soja chocolade,alpro vanille,alpro chocolade,bio sojamelk|beker:150|drink ml|Kies sojadrink verrijkt met calcium en vitamine B12 (niet biologisch).
 sojayoghurt|Sojayoghurt (verrijkt)|zuivel|in|sojayoghurt,soja yoghurt,sojagurt,alpro naturel,alpro mild creamy,mild creamy,variatie op kwark,alpro kwark|schaal:75|ml not=bio,@smaak
 sojayoghurt_x|Sojayoghurt (bio of met smaak)|zuivel|uit|bio sojayoghurt,sojayoghurt @smaak,sojayoghurt bio|schaal:75|ml|Kies verrijkte sojayoghurt naturel.
-haverdrink|Haver-/amandel-/rijstdrink|zuivel|uit|haverdrink,havermelk,oatly,amandeldrink,amandelmelk,rijstdrink,rijstmelk,kokosdrink,cashewdrink,hazelnootdrink,plantaardige drink|beker:150|ml|Kies halfvolle melk of verrijkte sojadrink; haverdrink bevat te weinig eiwit.
+haverdrink|Haver-/amandel-/rijstdrink|zuivel|uit|haverdrink,havermelk,oatly,amandeldrink,amandelmelk,rijstdrink,rijstmelk,kokosdrink,cashewdrink,hazelnootdrink,plantaardige drink|beker:150|drink ml|Kies halfvolle melk of verrijkte sojadrink; haverdrink bevat te weinig eiwit.
 dreumesmelk|Dreumes-/groeimelk|zuivel|?|dreumesmelk,peutermelk,groeimelk,opvolgmelk,nutrilon,kruimelmelk|beker:150|drink ml||Niet nodig vanaf 1 jaar; gewone halfvolle melk volstaat.
 kaas30|Kaas 20+/30+|kaas|in|plus30,plus20,kaas light,milner,slankie|plak:15 el:7|out13 w13=kaas13
 kaas48|Kaas 40+/48+|kaas|uit|plus40,plus45,plus48,plus50,plus60,goudse kaas,gouda,jong belegen,belegen,oude kaas,jonge kaas,extra belegen,overjarig,komijnekaas,edammer,leerdammer,maasdammer,old amsterdam,beemster,queso,epoisses,cheddar,emmentaler,gruyere,parmezaan,parmigiano,grana padano,pecorino,manchego,raclette,brie,feta,blauwe kaas,roquefort,gorgonzola,kaasstengels|plak:15 el:7|not=plus30,plus20 w13=kaas13|Kies 30+ kaas, of voor 1–3 jaar zachte kaas zoals mozzarella of hüttenkäse.
