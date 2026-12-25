@@ -3,6 +3,10 @@
 export const SOURCES = [
   { id: 'svv', title: 'Vernieuwde Schijf van Vijf: wijzigingen per doelgroep',
     url: 'https://www.voedingscentrum.nl/professionals/overzicht-wijzigingen-vernieuwde-schijf-van-vijf-per-doelgroep.aspx' },
+  { id: 'kaart', title: 'Aanbevolen hoeveelheden voor meiden en jongens (04/2026)',
+    url: 'https://www.voedingscentrum.nl/Assets/Uploads/voedingscentrum/Documents/Professionals/Schijf%20van%20Vijf/Meiden%20en%20jongens.pdf' },
+  { id: 'adh', title: 'IJzer en calcium: aanbevolen dagelijkse hoeveelheid',
+    url: 'https://www.voedingscentrum.nl/encyclopedie/ijzer.aspx' },
   { id: 'dp', title: 'Dreumes en peuter',
     url: 'https://www.voedingscentrum.nl/nl/zwanger-en-kind/dreumes-en-peuter.aspx' },
   { id: 'niet', title: 'Wat geef je nog niet aan je dreumes of peuter?',
@@ -41,14 +45,15 @@ export const GROUPS = [
 ];
 
 // [min, max] per leeftijdsgroep. Dranken in ml (bron: 1 liter resp. 1,2-1,4 liter).
+// Rood vlees: maximaal 50 (1-3) en 75 (4-9) gram per week volgens de kaart per leeftijd (04/2026); de overzichtspagina noemt 100.
 // Vlees: de bron noemt een weekhoeveelheid; de app behandelt die als bovengrens (keuze van de app).
 export const NORMS = {
   '1-3': { groente: [50, 100], fruit: [150, 150], brood: [70, 90], graan: [50, 100], zuivel: [300, 300],
     kaas: [10, 15], vetten: [20, 20], noten: [15, 20], dranken: [1000, 1000],
-    peulvruchten: [125, 125], vis: [70, 70], ei: [1, 1], vlees: [0, 150], roodvlees: [0, 100] },
+    peulvruchten: [125, 125], vis: [70, 70], ei: [1, 1], vlees: [0, 150], roodvlees: [0, 50] },
   '4-9': { groente: [100, 150], fruit: [150, 150], brood: [90, 175], graan: [100, 150], zuivel: [350, 350],
     kaas: [20, 20], vetten: [25, 40], noten: [20, 25], dranken: [1200, 1400],
-    peulvruchten: [190, 190], vis: [75, 75], ei: [1, 2], vlees: [0, 225], roodvlees: [0, 100] },
+    peulvruchten: [190, 190], vis: [75, 75], ei: [1, 2], vlees: [0, 225], roodvlees: [0, 75] },
 };
 export const AGE_LABEL = { '1-3': '1 t/m 3 jaar', '4-9': '4 t/m 9 jaar' };
 

@@ -199,7 +199,7 @@ details > summary { cursor: pointer; }
 
     <section id="entry" class="card" hidden>
       <label for="text" class="note" id="entryLabel">Wat hebben ze gegeten? Typ of dicteer, ook meerdere momenten tegelijk.</label>
-      <textarea id="text" placeholder="Bijv. Wouter at 2 boterhammen met pindakaas, Fien 1. Daarna een mandarijn."></textarea>
+      <textarea id="text" placeholder="Bijv. 2 boterhammen met pindakaas en een beker melk. Daarna een mandarijn."></textarea>
       <p class="fine">Dicteren: tik op de microfoon van je toetsenbord.</p>
       <button class="btn" id="go">Verwerk</button>
       <div id="quick" class="chips" hidden></div>
@@ -253,6 +253,14 @@ details > summary { cursor: pointer; }
       <h2>Onthouden antwoorden</h2>
       <p class="note">Antwoorden die de app onthoudt, zodat hij er niet opnieuw naar vraagt. Verwijder er een als hij niet meer klopt.</p>
       <div id="prefList"></div>
+    </section>
+    <section class="card">
+      <h2>Afspraken en gewoontes</h2>
+      <p class="note">Typ een afspraak gewoon in het invoerveld, bijvoorbeeld “Melk is meestal 75 ml, zet dat als standaard”. De app onthoudt hem en past hem voortaan toe. Verwijder er een als hij niet meer klopt.</p>
+      <div id="learnList"></div>
+      <details><summary class="link">Gebruikelijke hoeveelheden uit eerdere invoer</summary>
+        <p class="fine">Wat je minstens 3 keer hebt ingevoerd, gebruikt de app als standaardhoeveelheid wanneer je niets noemt. Een afspraak hierboven gaat voor.</p>
+        <div id="usualList"></div></details>
     </section>
     <section class="card">
       <h2>Over de berekening</h2>
@@ -386,7 +394,7 @@ function addFamilyQuestions(d) {
   d.questions = [...fresh, ...d.questions.filter((q) => !(q.item_keys.length && q.item_keys.every((k) => covered.has(k)) && q.options.some((o) => o.food_id)))];
 }
 
-let db = null, sample = null, kids = [], prefs = {}, products = [], mealDocs = [], dayFlags = {};
+let db = null, sample = null, kids = [], prefs = {}, learn = [], products = [], mealDocs = [], dayFlags = {};
 let day = today, draft = null, ctl = null, sheet = null, insightKid = null, insightWeek = null, askCtl = null;
 
 const ERR = {
@@ -414,8 +422,10 @@ function ageText(k) { const a = ageYears(k.birth, today); return a === null ? 'l
 function prompt(text, date) {
   const list = Object.values(FOODS).filter((f) => f.st !== 'neutraal' && f.st !== 'geen').map((f) => `${f.id} | ${f.name} | ${f.vak} | ${f.st}`).join('\n');
   const known = Object.entries(prefs).map(([term, p]) => `- "${term}" = ${p.food_id} (${p.label})`).join('\n') || '(nog geen)';
-  const bought = products.filter((p) => FOODS[p.f] && !['geen', 'neutraal'].includes(FOODS[p.f].st)).slice(0, 300)
+  const bought = products.filter((p) => FOODS[p.f] && !['geen', 'neutraal'].includes(FOODS[p.f].st)).slice(0, 450)
     .map((p) => `- ${p.n} = ${p.f} (${ { in: 'in', geel: 'bijna', uit: 'uit' }[stOf(p.f, kidGrp(kids[0], date), p.n)] || '?'})`).join('\n') || '(onbekend)';
+  const notes = learn.map((n) => `- ${n.t}`).join('\n') || '(nog geen)';
+  const usual = usualList().map((u) => `- ${u.label}: ${u.grams}`).join('\n') || '(nog geen)';
   return `Je zet een vrije beschrijving van wat jonge kinderen aten om naar gestructureerde data voor een voedingslogboek.
 
 Kinderen: ${kids.map((k) => `${k.id} = ${k.name} (${ageText(k)})`).join(', ')}
@@ -430,6 +440,12 @@ ${known}
 Producten die dit gezin koopt, met food_id en oordeel (meest gekocht eerst):
 ${bought}
 
+Afspraken van dit gezin (gaan voor op alles hieronder; pas ze altijd toe):
+${notes}
+
+Gebruikelijke hoeveelheden bij dit gezin (gram of ml, uit eerdere invoer; gebruik deze als de tekst geen hoeveelheid noemt):
+${usual}
+
 Regels:
 1. Maak per kind en per moment een maaltijd. Momenten: ontbijt, tussen, lunch, avond; drinken zonder duidelijk moment krijgt moment null. Wordt geen kind genoemd, zet de maaltijd dan bij alle kinderen (kid null).
 2. Elk ingrediënt apart, ook smeersel en beleg. "2 boterhammen, 1 met boter en 1 met pindakaas" wordt: brood 2 sneden, boter 1 boterham besmeerd, pindakaas 1 boterham besmeerd.
@@ -439,9 +455,10 @@ Regels:
 6. Stel een vraag alleen als het antwoord de indeling in of buiten de Schijf verandert (welk brood, boter of margarine, welke pindakaas, puree zelfgemaakt of uit een pakje, welk merkproduct), of als de hoeveelheid van een hoofdbestanddeel onbekend is (vis, vlees, groente, aardappel, pasta, rijst, of fruit dat gedeeld lijkt). Vraag nooit naar de hoeveelheid smeersel of beleg. Eén vraag per onduidelijk product, ook als het vaker voorkomt. Hooguit 6 vragen.
 7. Elke vraag heeft 2 tot 5 korte antwoordopties. Een optie zet food_id en/of grams voor de items in item_keys. Geef bij productvragen een korte "remember"-term (bijv. "brood", "boter", "pindakaas") zodat het antwoord onthouden kan worden.
 8. Wordt er geen drinken genoemd, voeg dan een vraag toe met id "drinken", lege item_keys, en opties met "add": een lijst van {"name","food_id","grams"} die bij elk genoemd kind als drinken worden toegevoegd (bijv. water, halfvolle melk, beide, sap), plus een optie "Weet ik niet" zonder add.
+9. Bevat de tekst een afspraak of gewoonte om te onthouden (bijv. "melk is meestal 75 ml, zet dat als standaard", "op de opvang krijgt hij om 10 uur fruit", "met boterham bedoel ik de volkoren tijger"), zet die dan als korte, volledige zin in "learn" en maak daar geen maaltijd of vraag van. Neem alleen op wat de tekst zelf als blijvend aanduidt (meestal, altijd, standaard, voortaan, onthoud). Bestaat de tekst alleen uit afspraken, geef dan "meals": []. Geef "forget" met de letterlijke tekst van een bestaande afspraak als de tekst vraagt die te vergeten of te vervangen.
 
 Antwoord met alleen JSON in precies deze vorm:
-{"meals":[{"kid":"k1","moment":"ontbijt","items":[{"key":"i1","name":"boterham","food_id":"brood_onbekend","grams":70,"qty":"2 sneden"},{"key":"i2","name":"hummus","food_id":"hummus","product":"<exacte naam uit de lijst>","grams":10,"qty":"1 boterham besmeerd"}]}],
+{"learn":[],"forget":[],"meals":[{"kid":"k1","moment":"ontbijt","items":[{"key":"i1","name":"boterham","food_id":"brood_onbekend","grams":70,"qty":"2 sneden"},{"key":"i2","name":"hummus","food_id":"hummus","product":"<exacte naam uit de lijst>","grams":10,"qty":"1 boterham besmeerd"}]}],
  "questions":[{"id":"q1","text":"Welk brood was het?","item_keys":["i1"],"remember":"brood","options":[{"label":"Volkoren","food_id":"brood_volkoren"},{"label":"Wit","food_id":"brood_wit"}]}]}
 
 Tekst:
@@ -466,7 +483,21 @@ function validate(r) {
       add: Array.isArray(o.add) ? o.add.filter((a) => FOODS[a.food_id]).map((a) => ({ name: String(a.name || FOODS[a.food_id].name).slice(0, 60), food_id: a.food_id, grams: Math.max(0, Number(a.grams) || 0) })) : [],
     })).filter((o) => o.label),
   })).filter((q) => q.text && q.options.length);
-  return { meals, questions };
+  const strs = (a, known) => (Array.isArray(a) ? a : []).map((x) => String(x || '').trim().slice(0, 200)).filter((x) => x && (!known || known.includes(x))).slice(0, 5);
+  return { meals, questions, learn: strs(r?.learn), forget: strs(r?.forget, learn.map((n) => n.t)) };
+}
+// Gebruikelijke hoeveelheden per product of voedingstype, uit de opgeslagen maaltijden.
+function usualList() {
+  const rows = [];
+  for (const d of [...mealDocs].reverse()) for (const i of d.data().items || []) { const pr = prodOf(i.product); rows.push({ key: pr ? 'p:' + pr.n : 'f:' + i.food, label: pr ? pr.n : food(i.food).name, grams: i.grams }); }
+  return usualAmounts(rows);
+}
+async function applyLearn(v) {
+  if (!v.learn.length && !v.forget.length) return '';
+  const next = learn.filter((n) => !v.forget.includes(n.t));
+  for (const t of v.learn) if (!next.some((n) => n.t.toLowerCase() === t.toLowerCase())) next.push({ t, at: new Date().toISOString() });
+  await db.doc('config/learn').set({ notes: next.slice(-40) });
+  return [v.learn.length ? `Onthouden: ${v.learn.join(' ')}` : '', v.forget.length ? `Vergeten: ${v.forget.join(' ')}` : ''].filter(Boolean).join(' ');
 }
 
 
@@ -575,10 +606,14 @@ $('go').onclick = async () => {
   try {
     const r = await sample.json(prompt(text, day), { signal: ctl.signal });
     const v = validate(r);
-    if (!v.meals.some((m) => m.items.length)) throw { code: 'empty' };
+    const learned = await applyLearn(v);
+    if (!v.meals.some((m) => m.items.length)) {
+      if (!learned) throw { code: 'empty' };
+      setBusy(false); setMsg(learned); $('text').value = ''; return;
+    }
     draft = { ...v, text, date: day, edits: {}, extra: [] };
     addFamilyQuestions(draft);
-    setBusy(false); renderReview(); $('review').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setBusy(false); renderReview(); setMsg(learned); $('review').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) {
     setBusy(false); setMsg(e?.code === 'cancelled' ? '' : e?.code === 'empty' ? 'Er is niets herkend. Beschrijf wat ze aten, bijvoorbeeld "2 boterhammen met kaas".' : ERR[e?.code] || 'Er ging iets mis. Tik nogmaals op Verwerk.');
   }
@@ -854,6 +889,8 @@ function section(title) { const c = el('section', 'card'); c.append(el('h2', nul
 
 // Aanbevolen vezel per dag bij licht actieve leefstijl (Voedingscentrum, vezels): laagste waarde meiden, hoogste jongens.
 const FIBRE_BY_AGE = { 2: [12, 16], 3: [14, 17], 4: [15, 19], 5: [16, 20] };
+// Aanbevolen dagelijkse hoeveelheid (Voedingscentrum): ijzer 1-3 jaar 8 mg, 4-6 jaar 7 mg; calcium 1-3 jaar 450 mg, 4-10 jaar 800 mg.
+const ADH = { iron: (a) => (a >= 1 && a <= 3 ? 8 : a >= 4 && a <= 6 ? 7 : null), calcium: (a) => (a >= 1 && a <= 3 ? 450 : a >= 4 && a <= 10 ? 800 : null) };
 const fmtDM = (d) => new Date(d + 'T12:00').toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }).replace('.', '');
 const weekName = (w) => (w.current ? 'Deze week' : w.to === addDays(weekStart(today), -1) ? 'Vorige week' : `Week van ${fmtDM(w.from)}`);
 const pctTxt = (v) => `${Math.round(v * 100)}%`;
@@ -999,9 +1036,11 @@ function renderInsight() {
         'Zo min mogelijk; de WHO adviseert hooguit 10% van de energie.', N.sugarTop),
       block('Vezel', `${numNl(N.fibre, 1)} g per dag · ${numNl(N.fibrePerMJ || 0, 1)} g per MJ`, N.fibrePerMJ == null ? null : N.fibrePerMJ >= 3,
         `Richtlijn 3,0–3,5 g per MJ${fr ? `; bij ${age} jaar is dat ongeveer ${fr[0]}–${fr[1]} g per dag` : ''}.`, N.fibreTop),
-      block('Zout', `${numNl(N.salt, 1)} g per dag`, null, 'Geen maximum in grammen voor kinderen; het advies is geen zout toe te voegen. Zout uit de eigen keuken telt hier niet mee.', N.saltTop),
+      block('Zout', `${numNl(N.salt, 1)} g per dag`, null, 'Het Voedingscentrum noemt nu geen maximum in grammen voor kinderen (volwassenen: 6 g); het advies is geen zout toe te voegen. Zout uit de eigen keuken telt hier niet mee.', N.saltTop),
+      ...(ADH.iron(age) ? [block('IJzer', `${numNl(N.iron, 1)} mg per dag · ${pctTxt(N.iron / ADH.iron(age))} van de aanbevolen hoeveelheid`, N.iron >= ADH.iron(age) * 0.8, `Aanbevolen: ${ADH.iron(age)} mg per dag bij ${age} jaar.`, [])] : []),
+      ...(ADH.calcium(age) ? [block('Calcium', `${numNl(Math.round(N.calcium / 10) * 10)} mg per dag · ${pctTxt(N.calcium / ADH.calcium(age))} van de aanbevolen hoeveelheid`, N.calcium >= ADH.calcium(age) * 0.8, `Aanbevolen: ${ADH.calcium(age)} mg per dag bij ${age} jaar.`, [])] : []),
     );
-    nc.append(el('p', 'fine', `Ingevoerde energie: gemiddeld ${numNl(Math.round(N.kcal / 10) * 10)} kcal per dag. Berekend voor ${N.known} van ${N.items} ingevoerde producten, over de volledige dagen. Per voedingstype gelden gemiddelde waarden uit NEVO (bereid); voor gekochte producten met bekend etiket gelden die waarden. Vrije suikers zijn schattingen. Het klopt alleen als de hoeveelheden kloppen en alles is ingevoerd.`));
+    nc.append(el('p', 'fine', `Ingevoerde energie: gemiddeld ${numNl(Math.round(N.kcal / 10) * 10)} kcal per dag. Berekend voor ${N.known} van ${N.items} ingevoerde producten, over de volledige dagen. Per voedingstype gelden gemiddelde waarden uit NEVO (bereid); voor gekochte producten met bekend etiket gelden die waarden. Vrije suikers zijn schattingen. IJzer en calcium komen alleen uit NEVO en tellen als op koers vanaf 80% van de aanbevolen hoeveelheid (keuze van de app). Het klopt alleen als de hoeveelheden kloppen en alles is ingevoerd.`));
     nc.append(el('p', 'fine', `Bron: ${NEVO_REF}; etiketten via Open Food Facts.`));
     box.append(nc);
   }
@@ -1145,6 +1184,19 @@ function renderPrefs() {
     r.append(el('i', 'dot ' + dotFor(p.food_id, kidGrp(kids[0]), p.label)), t, x); box.append(r);
   }
 }
+function renderLearn() {
+  const box = $('learnList'); box.replaceChildren();
+  if (!learn.length) box.append(el('p', 'fine', 'Nog geen afspraken.'));
+  for (const n of learn) {
+    const r = el('div', 'it'); const t = el('span', 'n'); t.append(el('span', null, n.t));
+    const x = el('button', 'x', '×'); x.setAttribute('aria-label', 'Afspraak vergeten');
+    x.onclick = async () => { try { await db.doc('config/learn').set({ notes: learn.filter((y) => y !== n) }); } catch { /* blijft staan */ } };
+    r.append(t, x); box.append(r);
+  }
+  const ub = $('usualList'); ub.replaceChildren(); const us = usualList();
+  if (!us.length) ub.append(el('p', 'fine', 'Nog te weinig invoer.'));
+  for (const u of us) { const r = el('div', 'it'); const t = el('span', 'n'); t.append(el('span', null, shortName(u.label)), el('small', null, `${u.n}× ingevoerd`)); r.append(t, el('span', 'g', numNl(u.grams))); ub.append(r); }
+}
 $('normVersion').textContent = `Normen: ${NORM_VERSION}.`;
 for (const s of SOURCES) { const a = el('a', null, s.title); a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; const p = el('p'); p.append(a); $('sources').append(p); }
 
@@ -1170,11 +1222,13 @@ function refreshAll() {
     kidDraft = kids.length ? structuredClone(kids) : [{ id: 'k1', name: '', birth: '' }, { id: 'k2', name: '', birth: '' }];
     renderKidRows(); refreshAll();
   }, () => clearTimeout(timer));
+  db.doc('config/learn').onSnapshot((s) => { learn = s.exists ? s.data().notes || [] : []; renderLearn(); });
   db.doc('config/prefs').onSnapshot((s) => { prefs = s.exists ? s.data().items || {} : {}; renderPrefs(); });
   db.doc('config/products').onSnapshot((s) => { products = s.exists ? s.data().items || [] : []; renderProducts(); });
   db.collection('days').limit(1000).onSnapshot((s) => { dayFlags = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); renderKidSums(); if (!$('view-inzicht').hidden) renderInsight(); });
   db.collection('meals').orderBy('date', 'desc').limit(1000).onSnapshot((s) => {
     mealDocs = [...s.docs].sort((a, b) => (b.data().date + (b.data().createdAt || '')).localeCompare(a.data().date + (a.data().createdAt || '')));
+    renderLearn();
     renderDay();
     if (!$('view-inzicht').hidden) renderInsight();
   }, () => $('daylog').replaceChildren(el('p', 'empty', 'Opgeslagen gegevens konden niet worden geladen.')));

@@ -40,7 +40,7 @@ export const UNDER = 0.8, OVER = 1.25; // marges van de app rond de richtlijn
 export function dayStats(S, childId, date, grp) {
   const t = {}, out = [], geel = [], unsure = [], warns = [], variety = new Set();
   let items = 0, treats = 0, zoet = 0, dag = 0, week = 0;
-  const q = { in: 0, geel: 0, uit: 0, '?': 0 }, nut = { kcal: 0, salt: 0, sugar: 0, fibre: 0, sat: 0, known: 0, src: [] };
+  const q = { in: 0, geel: 0, uit: 0, '?': 0 }, nut = { kcal: 0, salt: 0, sugar: 0, fibre: 0, sat: 0, iron: 0, calcium: 0, known: 0, src: [] };
   const snackMeals = new Set();
   for (const meal of S.meals) {
     if (meal.d !== date) continue;
@@ -56,7 +56,7 @@ export function dayStats(S, childId, date, grp) {
       if (nv) {
         const f = (food.vak === 'ei' ? g * 50 : g) / 100;
         const x = { label: food.product || it.n || food.name, salt: nv.z * f, sugar: nv.fs * f, fibre: nv.vz * f };
-        nut.kcal += nv.k * f; nut.salt += x.salt; nut.sugar += x.sugar; nut.fibre += x.fibre; nut.sat += nv.vv * f; nut.known++;
+        nut.kcal += nv.k * f; nut.salt += x.salt; nut.sugar += x.sugar; nut.fibre += x.fibre; nut.sat += nv.vv * f; nut.iron += nv.fe * f; nut.calcium += nv.ca * f; nut.known++;
         nut.src.push(x);
       }
       const label = it.n || food.name;
@@ -223,7 +223,7 @@ export function nutrientsOf(food) {
   const base = NUTR[food.base || food.id], p = food.nut;
   if (!base && !p) return null;
   const pick = (a, b) => (a ?? b ?? 0);
-  const out = { k: pick(p?.k, base?.k), z: pick(p?.z, base?.z), vz: pick(p?.vz, base?.vz), vv: pick(p?.vv, base?.vv), fs: base?.fs ?? 0 };
+  const out = { k: pick(p?.k, base?.k), z: pick(p?.z, base?.z), vz: pick(p?.vz, base?.vz), vv: pick(p?.vv, base?.vv), fs: base?.fs ?? 0, fe: base?.fe ?? 0, ca: base?.ca ?? 0 };
   if (p && p.su != null) {
     const natural = base ? Math.max(0, (base.su ?? 0) - (base.fs ?? 0)) : 0;
     if (base?.su && (base.fs ?? 0) / base.su >= 0.8) out.fs = p.su;
@@ -234,7 +234,7 @@ export function nutrientsOf(food) {
 // Gemiddelden per volledige dag, met de grootste bronnen.
 export const KCAL_PER_MJ = 239.006;
 function nutrients(full) {
-  const n = full.length || 1, src = new Map(), tot = { kcal: 0, salt: 0, sugar: 0, fibre: 0, sat: 0 };
+  const n = full.length || 1, src = new Map(), tot = { kcal: 0, salt: 0, sugar: 0, fibre: 0, sat: 0, iron: 0, calcium: 0 };
   let known = 0, items = 0;
   for (const d of full) {
     for (const k in tot) tot[k] += d.nut[k];
@@ -242,7 +242,7 @@ function nutrients(full) {
     for (const x of d.nut.src) { const e = src.get(x.label) || { label: x.label, salt: 0, sugar: 0, fibre: 0 }; e.salt += x.salt; e.sugar += x.sugar; e.fibre += x.fibre; src.set(x.label, e); }
   }
   const top = (k) => [...src.values()].filter((e) => e[k] > 0.005 * n).sort((a, b) => b[k] - a[k]).slice(0, 4).map((e) => ({ label: e.label, v: e[k] / n, share: e[k] / tot[k] }));
-  return { days: full.length, kcal: tot.kcal / n, salt: tot.salt / n, sugar: tot.sugar / n, fibre: tot.fibre / n, sat: tot.sat / n,
+  return { days: full.length, kcal: tot.kcal / n, salt: tot.salt / n, sugar: tot.sugar / n, fibre: tot.fibre / n, sat: tot.sat / n, iron: tot.iron / n, calcium: tot.calcium / n,
     sugarPct: tot.kcal ? tot.sugar * 4 / tot.kcal : null, fibrePerMJ: tot.kcal ? tot.fibre / (tot.kcal / KCAL_PER_MJ) : null, satPct: tot.kcal ? tot.sat * 9 / tot.kcal : null,
     known, items, saltTop: top('salt'), sugarTop: top('sugar'), fibreTop: top('fibre') };
 }
@@ -320,4 +320,15 @@ export function weekReview(cur, prev) {
     if (dq <= -0.1) worse.push({ label: 'Keuzes in de Schijf', from: prev.sc.quality, to: cur.sc.quality });
   }
   return { score: cur.sc.score, delta: prev?.sc ? cur.sc.score - prev.sc.score : null, gains, keuzeLoss, better, worse };
+}
+
+// ---------- Zelf leren: gebruikelijke hoeveelheden uit eerdere invoer ----------
+// rows: [{ key, label, grams }]. Geeft per key de mediaan als die minstens 3 keer is ingevoerd, vaakst ingevoerd eerst.
+export function usualAmounts(rows, min = 3, limit = 40) {
+  const m = new Map();
+  for (const r of rows) { if (!(r.grams > 0)) continue; const e = m.get(r.key) || { key: r.key, label: r.label, g: [] }; e.g.push(r.grams); m.set(r.key, e); }
+  return [...m.values()].filter((e) => e.g.length >= min).sort((a, b) => b.g.length - a.g.length).slice(0, limit).map((e) => {
+    const g = e.g.slice(-10).sort((a, b) => a - b), mid = g.length >> 1;
+    return { key: e.key, label: e.label, n: e.g.length, grams: Math.round(g.length % 2 ? g[mid] : (g[mid - 1] + g[mid]) / 2) };
+  });
 }

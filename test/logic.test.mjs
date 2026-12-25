@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ageGroup, addDays, dayStats, assessWeek, advise, statusFor, scoreDay, scoreWeek, weekStart, weeklyTrend, weekReview } from '../logic.js';
+import { NORMS } from '../guidelines.js';
+import { ageGroup, addDays, dayStats, assessWeek, advise, statusFor, scoreDay, scoreWeek, weekStart, weeklyTrend, weekReview, usualAmounts } from '../logic.js';
 import { FOODS, getFood } from '../foods.js';
 import { blank, migrateV1, fromBackup } from '../store.js';
 
@@ -191,3 +192,11 @@ test('migratie van versie 1', () => {
     assert.ok(Math.abs(a.nut.sugar - 10.2) < 1e-6); assert.ok(Math.abs(a.nut.fibre - 2.3) < 1e-6);
   });
 }
+
+test('gebruikelijke hoeveelheden: mediaan vanaf 3 keer, vaakst eerst', () => {
+  const rows = [75, 80, 75, 150].map((grams) => ({ key: 'melk', label: 'melk', grams })).concat([{ key: 'kaas', label: 'kaas', grams: 15 }, { key: 'brood', label: 'brood', grams: 35 }, { key: 'brood', label: 'brood', grams: 35 }, { key: 'brood', label: 'brood', grams: 70 }]);
+  assert.deepEqual(usualAmounts(rows).map((x) => [x.key, x.grams, x.n]), [['melk', 78, 4], ['brood', 35, 3]]);
+});
+test('rood vlees: maximum volgens de kaart per leeftijd', () => {
+  assert.deepEqual(NORMS['1-3'].roodvlees, [0, 50]); assert.deepEqual(NORMS['4-9'].roodvlees, [0, 75]);
+});
