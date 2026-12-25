@@ -258,11 +258,22 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const localIso = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const today = localIso();
 const numNl = (v, d = 0) => (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('nl-NL');
-const food = (id) => getFood(id, []);
+const food = (id) => {
+  if (String(id).startsWith('own:')) { const [, base, st] = id.split(':'); return { ...getFood(base, []), id, st }; }
+  return getFood(id, []);
+};
 const unitOf = (id) => { const f = food(id); return f.vak === 'ei' ? 'st' : f.units.at(-1).k === 'ml' ? 'ml' : 'g'; };
 const stepOf = (id) => ({ ml: 25, g: 10, st: 0.5 }[unitOf(id)]);
 const kidGrp = (k, date = today) => ageGroup(k?.birth, date);
-const dotFor = (id, grp) => ({ in: 'in', uit: 'uit', '?': 'twijfel' }[statusFor(food(id), grp)] || 'twijfel');
+// Eigen oordeel van het gezin per gekocht product gaat voor de Voedingscentrum-indeling.
+const ownOf = (product) => (product ? products.find((p) => p.n === product)?.own || null : null);
+function stOf(id, grp, product) {
+  const own = ownOf(product), f = food(id);
+  if (!own) return statusFor(f, grp);
+  return own === 'in' && f.out13 && grp === '1-3' ? 'uit' : own;
+}
+const ST_TEXT = { in: 'In de Schijf', uit: 'Buiten de Schijf', '?': 'Onzeker' };
+const dotFor = (id, grp, product) => ({ in: 'in', uit: 'uit', '?': 'twijfel' }[stOf(id, grp, product)] || 'twijfel');
 const SRC = Object.fromEntries(SOURCES.map((s) => [s.id, s]));
 const dayName = (d) => d === today ? 'Vandaag' : d === addDays(today, -1) ? 'Gisteren' : new Date(d + 'T12:00').toLocaleDateString('nl-NL', { weekday: 'long' }).replace(/^./, (c) => c.toUpperCase());
 const dayLong = (d) => new Date(d + 'T12:00').toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -315,7 +326,7 @@ function addFamilyQuestions(d) {
     if (pre < 0) pre = 0;
     // Vallen alle gekochte varianten in dezelfde Schijf-status, dan maakt de keuze voor het advies niet uit: kies zonder vraag.
     const grp = kidGrp(kids[0], d.date);
-    if (new Set(opts.map((p) => statusFor(food(p.f), grp))).size === 1) { for (const it of items) { it.food_id = opts[pre].f; it.product = opts[pre].n; } continue; }
+    if (new Set(opts.map((p) => stOf(p.f, grp, p.n))).size === 1) { for (const it of items) { it.food_id = opts[pre].f; it.product = opts[pre].n; } continue; }
     const options = opts.map((p, i) => ({ label: shortName(p.n), food_id: p.f, product: p.n, grams: null, add: [], top: i === 0 }));
     options.push({ label: 'Iets anders', food_id: null, product: null, grams: null, add: [], keep: true });
     fresh.push({ id: 'f_' + fam, fam, text: `Welke ${FAMILIES[fam].label} was het?`, item_keys: keys, remember: '', answer: pre, options });
@@ -457,7 +468,9 @@ function rowButton(row, grp, onClick) {
   const b = el('button', 'irow'); b.type = 'button';
   const f = food(row.food);
   const t = el('span', 'n'); t.append(el('span', null, row.name), el('small', null, row.product ? shortName(row.product) : f.id === '?' ? 'Niet herkend' : f.name));
-  b.append(el('i', 'dot ' + dotFor(row.food, grp)), t, el('span', 'amt', amountText(row)), el('span', 'chev', '›'));
+  const own = ownOf(row.product);
+  if (own) t.lastChild.textContent += ' · eigen oordeel';
+  b.append(el('i', 'dot ' + dotFor(row.food, grp, row.product)), t, el('span', 'amt', amountText(row)), el('span', 'chev', '›'));
   b.setAttribute('aria-label', `${row.name}, ${f.name}, ${amountText(row)}. Wijzig`);
   b.onclick = onClick;
   return b;
@@ -478,7 +491,7 @@ function renderReview() {
     q.options.forEach((o, oi) => {
       const b = el('button', 'opt'); b.type = 'button'; b.setAttribute('aria-pressed', String(q.answer === oi));
       b.append(el('span', null, o.label));
-      if (o.product) { const st = el('small', 'os'); st.append(el('i', 'dot ' + dotFor(o.food_id, kidGrp(kids[0], draft.date))), document.createTextNode(({ in: 'In de Schijf', uit: 'Buiten de Schijf', '?': 'Onzeker' }[statusFor(food(o.food_id), kidGrp(kids[0], draft.date))] || '') + (o.top ? ' · vaakst gekocht' : ''))); b.append(st); }
+      if (o.product) { const st = el('small', 'os'); const og = kidGrp(kids[0], draft.date); st.append(el('i', 'dot ' + dotFor(o.food_id, og, o.product)), document.createTextNode((ST_TEXT[stOf(o.food_id, og, o.product)] || '') + (ownOf(o.product) ? ' (eigen oordeel)' : '') + (o.top ? ' · vaakst gekocht' : ''))); b.append(st); }
       else if (o.keep) b.append(el('small', 'os', 'Houd wat Claude koos'));
       b.onclick = () => { q.answer = q.answer === oi ? null : oi; renderReview(); };
       opts.append(b);
@@ -644,8 +657,25 @@ function renderSheet() {
   box.append(h, el('p', 'fine', momentLabel(s.row.moment)));
   const f = food(s.food);
   const cur = el('div', 'cur'); const ct = el('span', 'n'); ct.style.flex = '1';
-  ct.append(el('strong', null, f.id === '?' ? 'Niet herkend' : f.name), el('div', 'fine', ({ in: 'In de Schijf van Vijf', uit: 'Buiten de Schijf van Vijf', '?': 'Onzeker: hangt af van het etiket' }[statusFor(f, grp)] || '') + (f.swap && statusFor(f, grp) === 'uit' ? `. ${f.swap}` : '')));
-  cur.append(el('i', 'dot ' + dotFor(s.food, grp)), ct); box.append(cur);
+  const vc = statusFor(f, grp), own = ownOf(s.product);
+  ct.append(el('strong', null, f.id === '?' ? 'Niet herkend' : f.name),
+    el('div', 'fine', `Voedingscentrum: ${({ in: 'in de Schijf van Vijf', uit: 'buiten de Schijf van Vijf', '?': 'onzeker, hangt af van het etiket' }[vc] || '')}${f.swap && vc === 'uit' && !own ? `. ${f.swap}` : ''}`));
+  if (own) ct.append(el('div', 'fine', `Jullie oordeel: telt als ${own === 'in' ? 'in' : 'buiten'} de Schijf${stOf(s.food, grp, s.product) !== own ? ' (voor 1–3 jaar telt dit toch niet mee)' : ''}`));
+  cur.append(el('i', 'dot ' + dotFor(s.food, grp, s.product)), ct); box.append(cur);
+  if (s.product && products.some((p) => p.n === s.product)) {
+    const ob = el('div', 'stackv'); ob.style.gap = '8px'; ob.append(el('h3', null, `Hoe telt ${shortName(s.product)} voor jullie?`));
+    const ch = el('div', 'chips');
+    for (const [v, label] of [[null, 'Volg Voedingscentrum'], ['in', 'Telt als in de Schijf'], ['uit', 'Telt als buiten']]) {
+      const b = el('button', 'chip', label); b.type = 'button'; b.setAttribute('aria-pressed', String((own || null) === v));
+      b.onclick = async () => {
+        const next = products.map((p) => (p.n === s.product ? (() => { const q = { ...p }; if (v) q.own = v; else delete q.own; return q; })() : p));
+        try { await db.doc('config/products').set({ items: next, updated: new Date().toISOString() }); products = next; renderSheet(); renderDay(); renderReview(); } catch { b.textContent = 'Opslaan mislukt'; }
+      };
+      ch.append(b);
+    }
+    ob.append(ch, el('p', 'fine', 'Geldt voor dit product overal in de app, ook in de inzichten.'));
+    box.append(ob);
+  }
   if (s.product) ct.prepend(el('div', 'fine', shortName(s.product)));
   const fam = famOf(s.food) || famOf(s.row.food);
   const bought = fam ? boughtIn(fam).slice(0, 6) : [];
@@ -653,7 +683,7 @@ function renderSheet() {
     const bw = el('div'); bw.append(el('h3', null, 'Wat jullie kopen'));
     for (const p of bought) {
       const b = el('button', 'alt'); b.type = 'button'; b.setAttribute('aria-pressed', String(p.n === s.product));
-      b.append(el('i', 'dot ' + dotFor(p.f, grp)), el('span', null, shortName(p.n)), el('small', null, p.n === s.product ? 'gekozen' : `${p.c}× gekocht`));
+      b.append(el('i', 'dot ' + dotFor(p.f, grp, p.n)), el('span', null, shortName(p.n)), el('small', null, p.n === s.product ? 'gekozen' : `${p.c}× gekocht`));
       b.onclick = () => { s.food = p.f; s.product = p.n; renderSheet(); };
       bw.append(b);
     }
@@ -733,9 +763,16 @@ async function applySheet() {
 // ---------- Inzichten ----------
 function buildState() {
   const S = { meals: [], partial: {}, vitd: {}, custom: [] };
+  const ownIds = new Map();
+  const fid = (i) => {
+    const own = ownOf(i.product); if (!own) return i.food;
+    const id = `own:${i.food}:${own}`;
+    if (!ownIds.has(id)) { ownIds.set(id, 1); S.custom.push({ ...food(i.food), id, st: own }); }
+    return id;
+  };
   for (const d of mealDocs) {
     const m = d.data();
-    S.meals.push({ id: d.id, d: m.date, m: m.moment, it: (m.items || []).map((i) => ({ f: i.food, n: i.name, a: { [m.kid]: i.grams } })) });
+    S.meals.push({ id: d.id, d: m.date, m: m.moment, it: (m.items || []).map((i) => ({ f: fid(i), n: i.name, a: { [m.kid]: i.grams } })) });
   }
   for (const [key, f] of Object.entries(dayFlags)) {
     const k = `${f.date}|${f.kid}`;
