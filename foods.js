@@ -110,7 +110,7 @@ fruit_siroop|Fruit op siroop|fruit|uit|op siroop,in siroop,lichte siroop,fruitco
 knijpfruit|Knijpfruit|fruit|uit|knijpfruit,knijpzakje,fruitknijpzak,fruit2day,fruit 2 day,fruitreep,fruitrepen,fruitrolletje,fruitstaafje|stuk:90||Geef liever een stuk fruit.
 kokos|Kokos|fruit|uit|kokos,kokosrasp,kokosnoot,kokosmelk,kokosroom|el:5|k=d|Kokos bevat veel verzadigd vet.
 brood_volkoren|Volkorenbrood|brood|in|volkorenbrood,volkoren @brood,fijn volkoren,grof volkoren,volkorenbol,volkorenbollen,volkoren pistolet,speltvolkoren,volkoren spelt,volkoren boterham|snee:35 halvesnee:17.5 bol:50
-brood_bruin|Bruinbrood|brood|in|bruinbrood,bruin @brood,bruine @brood,tarwebrood,tarwe volkoren|snee:35 halvesnee:17.5 bol:50
+brood_bruin|Bruinbrood|brood|in|bruinbrood,bruin @brood,bruine @brood,tarwebrood,tarwe volkoren|snee:35 halvesnee:17.5 bol:50|not=meel,tarwemeel
 brood_rogge|Roggebrood|brood|in|roggebrood,pumpernickel,friese roggebrood|snee:45
 brood_wit|Witbrood|brood|uit|witbrood,wit @brood,witte @brood,casino,tijgerbrood,tijger,stokbrood,baguette,ciabatta,pistolet,pistolets,witte bollen,puntjes,afbakbroodjes,afbakbrood,focaccia,brioche,hamburgerbroodjes,hamburgerbollen,hotdogbroodjes,toastbrood,bagel,bagels,sandwiches|snee:35 halvesnee:17.5 bol:50|not=volkoren,bruin,bruine,rogge|Kies volkoren- of bruinbrood.
 brood_onbekend|Brood (soort onbekend)|brood|?|brood,boterham,boterhammen,broodje,broodjes,bolletje,bolletjes,meergranen,meergranenbrood,spelt,speltbrood,desem,desembrood,zonnebloembrood,waldkorn,maisbrood,vloerbrood,zuurdesem|snee:35 halvesnee:17.5 bol:50|||Controleer of er volkoren of bruin op het etiket staat.
@@ -125,7 +125,7 @@ wrap_vk|Volkoren wrap/pita|brood|in|volkoren wrap,volkoren wraps,volkorenwrap,vo
 wrap|Wrap/pita|brood|uit|wrap,wraps,tortilla,tortillas,pita,pitabroodje,pitabroodjes,naan,flatbread,pizzabodem|stuk:60|not=volkoren|Kies volkoren wraps of pita.
 pannenkoek_vk|Volkoren pannenkoek|brood|in|volkoren pannenkoek,volkoren pannenkoeken,volkoren pancakes|stuk:50
 pannenkoek|Pannenkoek|brood|uit|pannenkoek,pannenkoeken,pancake,pancakes,poffertjes,flensjes,pannenkoekmix,pannenkoekenmix,beslagmix|stuk:50|not=volkoren|Bak pannenkoeken met (half) volkorenmeel.
-meel_vk|Volkorenmeel|brood|in|volkorenmeel,volkoren meel,volkorenbloem,speltmeel volkoren|el:10
+meel_vk|Volkorenmeel|brood|in|volkorenmeel,volkoren meel,volkorenbloem,speltmeel volkoren,volkoren tarwemeel,tarwemeel volkoren,!tarwemeel|el:10
 bloem|Bloem/witte meel|brood|uit|bloem,tarwebloem,patentbloem,zelfrijzend bakmeel,zelfrijzend,cakemeel,bakmeel|el:10|not=volkoren|Gebruik (half) volkorenmeel.
 havermout|Havermout/Brinta|brood|in|havermout,havervlokken,oats,oatmeal,porridge,brinta,volkoren ontbijtgranen|el:10 portie:30
 muesli_zs|Muesli zonder suiker|brood|in|muesli xnosugar,ongezoete muesli,muesli zonder toegevoegde suiker|el:10 portie:30
