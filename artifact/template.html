@@ -464,6 +464,7 @@ function prompt(text, date) {
   const known = Object.entries(prefs).map(([term, p]) => `- "${term}" = ${p.food_id} (${p.label})`).join('\n') || '(nog geen)';
   const bought = products.filter((p) => FOODS[p.f] && !['geen', 'neutraal'].includes(FOODS[p.f].st)).slice(0, 450)
     .map((p) => `- ${p.n} = ${p.f} (${ { in: 'in', geel: 'bijna', uit: 'uit' }[stOf(p.f, kidGrp(kids[0], date), p.n)] || '?'})`).join('\n') || '(onbekend)';
+  const existing = existingRefs(date).map((e) => `${e.ref} | ${e.kid} | ${e.moment || '-'} | ${e.name} | ${e.food} | ${e.grams}`).join('\n') || '(nog niets)';
   const notes = learn.map((n) => `- ${n.t}`).join('\n') || '(nog geen)';
   const usual = usualList().map((u) => `- ${u.label}: ${u.grams}`).join('\n') || '(nog geen)';
   return `Je zet een vrije beschrijving van wat jonge kinderen aten om naar gestructureerde data voor een voedingslogboek.
@@ -486,6 +487,9 @@ ${notes}
 Gebruikelijke hoeveelheden bij dit gezin (gram of ml, uit eerdere invoer; gebruik deze als de tekst geen hoeveelheid noemt):
 ${usual}
 
+Al ingevoerd op deze dag (ref | kind | moment | naam | food_id | hoeveelheid):
+${existing}
+
 Regels:
 1. Maak per kind en per moment een maaltijd. Momenten: ontbijt, tussen, lunch, avond; drinken zonder duidelijk moment krijgt moment null. Wordt geen kind genoemd, zet de maaltijd dan bij alle kinderen (kid null).
 2. Elk ingrediënt apart, ook smeersel en beleg. "2 boterhammen, 1 met boter en 1 met pindakaas" wordt: brood 2 sneden, boter 1 boterham besmeerd, pindakaas 1 boterham besmeerd.
@@ -494,18 +498,24 @@ Regels:
 5. Koppel algemene woorden (boterham, kaas, melk, yoghurt, pindakaas, boter) aan de gekochte producten hierboven. Past er één product, of vallen alle passende producten in dezelfde Schijf-status, kies dat dan zonder vraag. Vraag alleen als passende gekochte producten verschillend zijn ingedeeld, en noem die producten dan als antwoordopties. Verwijst een item duidelijk naar één gekocht product, zet dan de exacte productnaam in "product"; laat "product" anders weg.
 6. Stel een vraag alleen als het antwoord de indeling in of buiten de Schijf verandert (welk brood, boter of margarine, welke pindakaas, puree zelfgemaakt of uit een pakje, welk merkproduct), of als de hoeveelheid van een hoofdbestanddeel onbekend is (vis, vlees, groente, aardappel, pasta, rijst, of fruit dat gedeeld lijkt). Vraag nooit naar de hoeveelheid smeersel of beleg. Eén vraag per onduidelijk product, ook als het vaker voorkomt. Hooguit 6 vragen.
 7. Elke vraag heeft 2 tot 5 korte antwoordopties. Een optie zet food_id en/of grams voor de items in item_keys. Geef bij productvragen een korte "remember"-term (bijv. "brood", "boter", "pindakaas") zodat het antwoord onthouden kan worden.
-8. Wordt er geen drinken genoemd, voeg dan een vraag toe met id "drinken", lege item_keys, en opties met "add": een lijst van {"name","food_id","grams"} die bij elk genoemd kind als drinken worden toegevoegd (bijv. water, halfvolle melk, beide, sap), plus een optie "Weet ik niet" zonder add.
+8. Beschrijft de tekst een nieuwe maaltijd zonder drinken en is er op deze dag bij dat moment nog geen drinken ingevoerd, voeg dan een vraag toe met id "drinken", lege item_keys, en opties met "add": een lijst van {"name","food_id","grams"} die bij elk genoemd kind als drinken worden toegevoegd (bijv. water, halfvolle melk, beide, sap), plus een optie "Weet ik niet" zonder add.
 9. Bevat de tekst een afspraak of gewoonte om te onthouden (bijv. "melk is meestal 75 ml, zet dat als standaard", "op de opvang krijgt hij om 10 uur fruit", "met boterham bedoel ik de volkoren tijger"), zet die dan als korte, volledige zin in "learn" en maak daar geen maaltijd of vraag van. Neem alleen op wat de tekst zelf als blijvend aanduidt (meestal, altijd, standaard, voortaan, onthoud). Bestaat de tekst alleen uit afspraken, geef dan "meals": []. Geef "forget" met de letterlijke tekst van een bestaande afspraak als de tekst vraagt die te vergeten of te vervangen.
+10. Is de tekst een aanvulling of correctie op iets dat al is ingevoerd (bijv. "de soep had ook een beetje room", "het was 1 boterham, niet 2", "de banaan heeft hij niet opgegeten", "het brood was wit"), voer dan niets opnieuw in. Zet wijzigingen aan bestaande regels in "changes" met de ref uit de lijst hierboven: {"ref":"e3","grams":35} voor een andere hoeveelheid, {"ref":"e3","food_id":"...","product":"..."} voor een ander product, {"ref":"e3","remove":true} om te verwijderen. Zet alleen wat er echt bij komt (zoals de room) als maaltijd met hetzelfde kind en moment als de regel waar het bij hoort. Stel bij een aanvulling of correctie geen vraag over drinken en geen vraag over wat al is ingevoerd. "Een beetje" of "scheutje" is 10 gram of ml.
 
 Antwoord met alleen JSON in precies deze vorm:
-{"learn":[],"forget":[],"meals":[{"kid":"k1","moment":"ontbijt","items":[{"key":"i1","name":"boterham","food_id":"brood_onbekend","grams":70,"qty":"2 sneden"},{"key":"i2","name":"hummus","food_id":"hummus","product":"<exacte naam uit de lijst>","grams":10,"qty":"1 boterham besmeerd"}]}],
+{"learn":[],"forget":[],"changes":[],"meals":[{"kid":"k1","moment":"ontbijt","items":[{"key":"i1","name":"boterham","food_id":"brood_onbekend","grams":70,"qty":"2 sneden"},{"key":"i2","name":"hummus","food_id":"hummus","product":"<exacte naam uit de lijst>","grams":10,"qty":"1 boterham besmeerd"}]}],
  "questions":[{"id":"q1","text":"Welk brood was het?","item_keys":["i1"],"remember":"brood","options":[{"label":"Volkoren","food_id":"brood_volkoren"},{"label":"Wit","food_id":"brood_wit"}]}]}
 
 Tekst:
 """${text}"""`;
 }
 
-function validate(r) {
+// Wat er op een dag al staat, met een korte verwijzing voor correcties.
+function existingRefs(date) {
+  let n = 0;
+  return dayDocs(date).flatMap((d) => (d.data().items || []).map((it, idx) => ({ ref: 'e' + (++n), id: d.id, idx, kid: d.data().kid, moment: d.data().moment ?? null, name: it.name, food: it.food, grams: it.grams, product: it.product || '' })));
+}
+function validate(r, refs = []) {
   const meals = (Array.isArray(r?.meals) ? r.meals : []).map((m) => ({
     kid: kids.some((k) => k.id === m.kid) ? m.kid : null,
     moment: MOMENT[m.moment] ? m.moment : null,
@@ -524,7 +534,16 @@ function validate(r) {
     })).filter((o) => o.label),
   })).filter((q) => q.text && q.options.length);
   const strs = (a, known) => (Array.isArray(a) ? a : []).map((x) => String(x || '').trim().slice(0, 200)).filter((x) => x && (!known || known.includes(x))).slice(0, 5);
-  return { meals, questions, learn: strs(r?.learn), forget: strs(r?.forget, learn.map((n) => n.t)) };
+  const seen = new Set();
+  const changes = (Array.isArray(r?.changes) ? r.changes : []).map((c) => {
+    const e = refs.find((x) => x.ref === String(c?.ref)); if (!e || seen.has(e.ref)) return null;
+    const pr = prodOf(c.product), food_id = pr?.f || (FOODS[c.food_id] ? c.food_id : null), grams = Number(c.grams) > 0 ? Number(c.grams) : null;
+    if (!c.remove && !food_id && grams === null) return null;
+    if (!c.remove && (food_id || e.food) === e.food && (grams ?? e.grams) === e.grams && (pr?.n || e.product) === e.product) return null;
+    seen.add(e.ref);
+    return { ...e, remove: !!c.remove, newFood: food_id, newProduct: pr?.n || (food_id ? '' : null), newGrams: grams };
+  }).filter(Boolean);
+  return { meals, questions, changes, learn: strs(r?.learn), forget: strs(r?.forget, learn.map((n) => n.t)) };
 }
 // Gebruikelijke hoeveelheden per product of voedingstype, uit de opgeslagen maaltijden.
 function usualList() {
@@ -629,8 +648,21 @@ function renderReview() {
     for (const row of g.rows) sec.append(rowButton(row, grp, () => openSheet({ src: 'draft', row })));
     list.append(sec);
   }
-  if (!entries.length) list.append(el('p', 'empty', 'Niets meer over om op te slaan.'));
-  $('save').disabled = !entries.length;
+  const chg = draft.changes || [];
+  if (chg.length) {
+    const sec = el('div', 'moment'); sec.append(el('div', 'mh', 'Wijzigingen in wat al was ingevoerd'));
+    for (const c of chg) {
+      const u = unitOf(c.newFood || c.food), unit = u === 'st' ? '' : u;
+      const what = c.remove ? 'verwijderen' : [c.newFood && c.newFood !== c.food || c.newProduct ? `wordt ${c.newProduct ? shortName(c.newProduct) : food(c.newFood).name}` : '', c.newGrams !== null && c.newGrams !== c.grams ? `${numNl(c.grams)} → ${numNl(c.newGrams)} ${unit}`.trim() : ''].filter(Boolean).join(', ');
+      const r = el('div', 'it'); const t = el('span', 'n'); t.append(el('span', null, c.name), el('small', null, `${kids.length > 1 ? (kids.find((k) => k.id === c.kid)?.name || '') + ' · ' : ''}${momentLabel(c.moment)} · ${what}`));
+      const x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', `Wijziging van ${c.name} niet doorvoeren`);
+      x.onclick = () => { draft.changes = draft.changes.filter((y) => y !== c); renderReview(); };
+      r.append(t, x); sec.append(r);
+    }
+    list.append(sec);
+  }
+  if (!entries.length && !chg.length) list.append(el('p', 'empty', 'Niets meer over om op te slaan.'));
+  $('save').disabled = !entries.length && !chg.length;
 }
 
 function setBusy(on, text) {
@@ -644,14 +676,18 @@ $('go').onclick = async () => {
   ctl = new AbortController(); setMsg('');
   setBusy(true, 'Claude leest mee…');
   try {
+    const refs = existingRefs(day);
     const r = await sample.json(prompt(text, day), { signal: ctl.signal });
-    const v = validate(r);
+    const v = validate(r, refs);
     const learned = await applyLearn(v);
-    if (!v.meals.some((m) => m.items.length)) {
+    if (!v.meals.some((m) => m.items.length) && !v.changes.length) {
       if (!learned) throw { code: 'empty' };
       setBusy(false); setMsg(learned); $('text').value = ''; return;
     }
     draft = { ...v, text, date: day, edits: {}, extra: [] };
+    // Bij een aanvulling of correctie geen vraag over drinken; zonder nieuwe regels helemaal geen vragen.
+    if (v.changes.length) draft.questions = draft.questions.filter((q) => q.id !== 'drinken');
+    if (!v.meals.some((m) => m.items.length)) draft.questions = [];
     addFamilyQuestions(draft);
     setBusy(false); renderReview(); setMsg(learned); $('review').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) {
@@ -667,12 +703,26 @@ $('save').onclick = async () => {
   try {
     const meals = computeDraft().filter((m) => m.items.length);
     const inputId = draft.text ? (await db.collection('inputs').add({ text: draft.text, date: draft.date, createdAt: new Date().toISOString() })).id : null;
-    for (const m of meals) {
-      const ex = dayDocs(draft.date).find((d) => d.data().kid === m.kid && (d.data().moment ?? null) === (m.moment ?? null));
-      const items = m.items.map((it) => ({ name: it.name, food: it.food_id, grams: it.grams, qty: it.qty || '', ...(it.product ? { product: it.product } : {}) }));
-      if (ex) await db.doc('meals/' + ex.id).set({ ...ex.data(), items: [...(ex.data().items || []), ...items] });
-      else await db.collection('meals').add({ date: draft.date, kid: m.kid, moment: m.moment, inputId, createdAt: new Date().toISOString(), items });
+    const docs = dayDocs(draft.date), next = new Map();
+    const itemsOf = (d) => { if (!next.has(d.id)) next.set(d.id, (d.data().items || []).map((it) => ({ ...it }))); return next.get(d.id); };
+    for (const c of draft.changes || []) {
+      const d = docs.find((x) => x.id === c.id); const it = d && itemsOf(d)[c.idx]; if (!it || it.name !== c.name) continue;
+      if (c.remove) { it._gone = true; continue; }
+      if (c.newFood) { it.food = c.newFood; if (c.newProduct) it.product = c.newProduct; else delete it.product; }
+      if (c.newGrams !== null) { it.grams = c.newGrams; it.qty = ''; }
     }
+    const fresh = [];
+    for (const m of meals) {
+      const ex = docs.find((d) => d.data().kid === m.kid && (d.data().moment ?? null) === (m.moment ?? null));
+      const items = m.items.map((it) => ({ name: it.name, food: it.food_id, grams: it.grams, qty: it.qty || '', ...(it.product ? { product: it.product } : {}) }));
+      if (ex) itemsOf(ex).push(...items);
+      else fresh.push({ date: draft.date, kid: m.kid, moment: m.moment, inputId, createdAt: new Date().toISOString(), items });
+    }
+    for (const [id, list] of next) {
+      const d = docs.find((x) => x.id === id), items = list.filter((it) => !it._gone);
+      if (items.length) await db.doc('meals/' + id).set({ ...d.data(), items }); else await db.doc('meals/' + id).delete();
+    }
+    for (const f of fresh) await db.collection('meals').add(f);
     let changed = false;
     for (const q of draft.questions) {
       const o = q.options[q.answer];
