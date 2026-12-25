@@ -2,7 +2,7 @@
 // Gebruik: node artifact/build.mjs <uitvoerpad>
 import { readFileSync, writeFileSync } from 'node:fs';
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-const bundle = ['guidelines.js', 'foods.js', 'match.js', 'logic.js']
+const bundle = ['guidelines.js', 'foods.js', 'match.js', 'nutrients.js', 'logic.js']
   .map((f) => read(f).replace(/^import .*$/gm, '').replace(/^export /gm, '')).join('\n')
   .replace(/<\/script/gi, '<\\/script');
 const tpl = readFileSync(new URL('./template.html', import.meta.url), 'utf8');

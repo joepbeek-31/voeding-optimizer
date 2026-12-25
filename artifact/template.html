@@ -167,7 +167,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .fx { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); }
 .fx:first-of-type { border-top: 0; padding-top: 0; }
 .fxi { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; font-weight: 700; color: var(--surface); margin-top: 1px; }
-.fxi.ok { background: var(--ok); } .fxi.warn { background: var(--twijfel); }
+.fxi.ok { background: var(--ok); } .fxi.na { background: var(--grijs); }
+.nb .fxt b { font-weight: 600; } .nb .nv { font-variant-numeric: tabular-nums; }
+.nb { padding: 8px 0; border-top: 1px solid var(--line); } .nb:first-of-type { border-top: 0; padding-top: 0; } .nb .fx { border: 0; padding: 0; } .nb details { margin: 4px 0 0 32px; } .fxi.warn { background: var(--twijfel); }
 .fxt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; } .fxt .gt b { font-weight: 600; }
 .scorechip { font-size: .82rem; font-weight: 650; background: var(--accent-soft); border-radius: 99px; padding: 4px 10px; font-variant-numeric: tabular-nums; }
 table.tbl { width: 100%; border-collapse: collapse; font-size: .85rem; margin-top: 6px; }
@@ -256,6 +258,7 @@ details > summary { cursor: pointer; }
       <h2>Over de berekening</h2>
       <p class="note" id="normVersion"></p>
       <p class="note">Producten zijn ingedeeld volgens de criteria per productgroep van het Voedingscentrum. Voor gekochte producten waar het etiket beslist, zijn ingrediënten en voedingswaarden opgezocht in Open Food Facts (open database, ODbL) en aan die criteria getoetst. Grammen per portie zijn schattingen. Producten buiten de Schijf tellen niet mee voor hun groep; vlees telt altijd mee voor de bovengrens.</p>
+      <p class="note"><strong>Voedingsstoffen</strong> (vrije suikers, vezel, zout, energie) komen per voedingstype uit het Nederlands Voedingsstoffenbestand, NEVO-online versie 2025/9.0, Rijksinstituut voor Volksgezondheid en Milieu (RIVM), licentie CC BY 4.0. De app kiest per voedingstype één NEVO-product, in bereide vorm. Voor gekochte producten met een bekend etiket gelden de waarden van het etiket; vrije suikers staan niet op een etiket en zijn dan geschat als de suikers op het etiket min de suikers die het product van nature bevat. Het zijn gemiddelden en schattingen, geen meting.</p>
       <p class="note"><strong>Score</strong> (0–100) is een rekenregel van de app. 60 punten: hoeveel van de richtlijn per groep is gehaald (groente en fruit wegen het zwaarst; meer dan de richtlijn levert niets extra op). 40 punten: de keuzes, geteld per ingevoerd product (groen telt volledig, geel voor driekwart, niet beoordeeld voor de helft, rood niet). Dagen met "Niet alles ingevoerd" tellen niet mee.</p>
       <p class="note"><strong>Geel</strong> is een keuze van de app, niet van het Voedingscentrum: het product hoort bij een groep van de Schijf, er is geen of heel weinig suiker toegevoegd (hooguit 5 g suiker per 100 g), en zout, vet of vezel wijkt hooguit een factor 1,5 af van de grens. Bij groepen waar geen zout toegevoegd mag zijn, is de grens voor geel 1,1 g zout per 100 g. Geel telt mee voor de groep. Gewone kaas is voor 1–3 jaar een stap strenger.</p>
       <p class="note">Deze pagina is een hulpmiddel en geen medisch of diëtistisch advies.</p>
@@ -849,6 +852,8 @@ function buildState(grp) {
 
 function section(title) { const c = el('section', 'card'); c.append(el('h2', null, title)); return c; }
 
+// Aanbevolen vezel per dag bij licht actieve leefstijl (Voedingscentrum, vezels): laagste waarde meiden, hoogste jongens.
+const FIBRE_BY_AGE = { 2: [12, 16], 3: [14, 17], 4: [15, 19], 5: [16, 20] };
 const fmtDM = (d) => new Date(d + 'T12:00').toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }).replace('.', '');
 const weekName = (w) => (w.current ? 'Deze week' : w.to === addDays(weekStart(today), -1) ? 'Vorige week' : `Week van ${fmtDM(w.from)}`);
 const pctTxt = (v) => `${Math.round(v * 100)}%`;
@@ -973,17 +978,31 @@ function renderInsight() {
   intake.append(el('p', 'fine', `Per dag: gemiddelde over de volledige dagen. Norm: ${AGE_LABEL[grp]}, ${NORM_VERSION}.`));
   box.append(intake);
 
-  // Zout en suiker uit producten met bekende samenstelling
+  // Voedingsstoffen: NEVO per voedingstype, etiket per gekocht product
   if (a.nut.days && a.nut.known) {
-    const nc = section('Zout en toegevoegde suiker');
-    const block = (title, v, top) => {
-      const w = el('div'); const gt = el('div', 'gt'); gt.append(el('b', null, title), el('span', null, `gemiddeld ${numNl(v, 1)} g per dag`)); w.append(gt);
-      for (const t of top) { const r = el('div', 'grow'); const g2 = el('div', 'gt'); g2.append(el('span', null, shortName(t.label)), el('span', null, `${numNl(t.v, 1)} g (${pctTxt(t.share)})`)); const bar = el('div', 'bar'); const f = el('b'); f.style.width = pctTxt(t.share); bar.append(f); r.append(g2, bar); w.append(r); }
-      if (!top.length) w.append(el('p', 'fine', 'Geen bronnen gevonden in deze week.'));
+    const nc = section('Voedingsstoffen'), N = a.nut;
+    const [by, bm] = (k.birth || '').split('-').map(Number), [ty, tm] = sel.to.split('-').map(Number);
+    const age = by ? Math.floor(((ty - by) * 12 + (tm - bm)) / 12) : null, fr = FIBRE_BY_AGE[age];
+    const block = (title, val, ok, norm, top) => {
+      const w = el('div', 'nb'); const r = el('div', 'fx');
+      const ic = el('span', 'fxi ' + (ok == null ? 'na' : ok ? 'ok' : 'warn'), ok == null ? '·' : ok ? '✓' : '!'); ic.setAttribute('aria-label', ok == null ? 'geen richtlijn' : ok ? 'op koers' : 'let op');
+      const tx = el('div', 'fxt'); tx.append(el('b', null, title), el('span', 'nv', val), el('span', 'fine', norm)); r.append(ic, tx); w.append(r);
+      if (top.length) {
+        const det = el('details'); det.append(el('summary', 'link', 'Grootste bronnen'));
+        for (const t of top) { const row = el('div', 'grow'); const g2 = el('div', 'gt'); g2.append(el('span', null, shortName(t.label)), el('span', null, `${numNl(t.v, 1)} g (${pctTxt(t.share)})`)); const bar = el('div', 'bar'); const f = el('b'); f.style.width = pctTxt(t.share); bar.append(f); row.append(g2, bar); det.append(row); }
+        w.append(det);
+      }
       return w;
     };
-    nc.append(block('Zout', a.nut.salt, a.nut.saltTop), block('Suiker uit producten met toegevoegde suiker', a.nut.sugar, a.nut.sugarTop));
-    nc.append(el('p', 'fine', `Meegerekend: ${a.nut.known} van ${a.nut.items} ingevoerde producten, namelijk die waarvan de samenstelling bekend is. Vers en zelfgekookt eten en zout uit de eigen keuken tellen niet mee, dus de echte inname is hoger. Gebruik dit vooral om de grootste bronnen te zien.`));
+    nc.append(
+      block('Vrije suikers', `${numNl(N.sugar, 1)} g per dag · ${numNl((N.sugarPct || 0) * 100, 1)}% van de energie`, N.sugarPct == null ? null : N.sugarPct <= 0.10,
+        'Zo min mogelijk; de WHO adviseert hooguit 10% van de energie.', N.sugarTop),
+      block('Vezel', `${numNl(N.fibre, 1)} g per dag · ${numNl(N.fibrePerMJ || 0, 1)} g per MJ`, N.fibrePerMJ == null ? null : N.fibrePerMJ >= 3,
+        `Richtlijn 3,0–3,5 g per MJ${fr ? `; bij ${age} jaar is dat ongeveer ${fr[0]}–${fr[1]} g per dag` : ''}.`, N.fibreTop),
+      block('Zout', `${numNl(N.salt, 1)} g per dag`, null, 'Geen maximum in grammen voor kinderen; het advies is geen zout toe te voegen. Zout uit de eigen keuken telt hier niet mee.', N.saltTop),
+    );
+    nc.append(el('p', 'fine', `Ingevoerde energie: gemiddeld ${numNl(Math.round(N.kcal / 10) * 10)} kcal per dag. Berekend voor ${N.known} van ${N.items} ingevoerde producten, over de volledige dagen. Per voedingstype gelden gemiddelde waarden uit NEVO (bereid); voor gekochte producten met bekend etiket gelden die waarden. Vrije suikers zijn schattingen. Het klopt alleen als de hoeveelheden kloppen en alles is ingevoerd.`));
+    nc.append(el('p', 'fine', `Bron: ${NEVO_REF}; etiketten via Open Food Facts.`));
     box.append(nc);
   }
 

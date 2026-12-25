@@ -164,13 +164,30 @@ test('migratie van versie 1', () => {
     const sc = scoreWeek(assessWeek(S, 'k', '2026-01-11', '1-3'), '1-3');
     assert.equal(sc.weekGroups, false); assert.equal(sc.score, 100);
   });
-  test('zout en suiker: alleen uit producten met bekende samenstelling, suiker alleen als die is toegevoegd', () => {
+  test('voedingsstoffen: NEVO per type, etiket van het product gaat voor, vrije suiker geschat', () => {
     const c = (id, nut) => ({ ...getFood('pindakaas', []), id, base: 'pindakaas', st: 'uit', product: id, nut });
-    const S = mk([{ id: 'm', d: '2026-01-05', m: 'lunch', it: [{ f: 'P1', n: 'a', a: { k: 20 } }, { f: 'P2', n: 'b', a: { k: 100 } }, { f: 'melk', n: 'melk', a: { k: 150 } }] }],
+    const S = mk([{ id: 'm', d: '2026-01-05', m: 'lunch', it: [{ f: 'P1', n: 'a', a: { k: 20 } }, { f: 'P2', n: 'b', a: { k: 100 } }, { f: 'melk', n: 'melk', a: { k: 200 } }, { f: 'brood_volkoren', n: 'brood', a: { k: 100 } }] }],
       [c('P1', { z: 1, su: 10, sa: 1 }), c('P2', { z: 0.5, su: 5, sa: 0 })]);
     const a = assessWeek(S, 'k', '2026-01-05', '4-9');
-    assert.ok(Math.abs(a.nut.salt - 0.7) < 1e-9); assert.ok(Math.abs(a.nut.sugar - 2) < 1e-9);
-    assert.equal(a.nut.known, 2); assert.equal(a.nut.items, 3);
-    assert.equal(a.nut.saltTop[0].label, 'P2'); assert.equal(a.nut.sugarTop.length, 1);
+    // zout: 0,2 + 0,5 + melk 0,21 + brood 0,958
+    assert.ok(Math.abs(a.nut.salt - 1.868) < 1e-6, String(a.nut.salt));
+    // vrije suiker: P1 (10 - 5,2 van nature) x 20 g; P2 geen toegevoegde suiker; melk en brood 0
+    assert.ok(Math.abs(a.nut.sugar - 0.96) < 1e-6, String(a.nut.sugar));
+    // vezel: pindakaas 8 x 1,2 + brood 6,7
+    assert.ok(Math.abs(a.nut.fibre - 16.3) < 1e-6, String(a.nut.fibre));
+    assert.equal(a.nut.known, 4); assert.equal(a.nut.items, 4);
+    assert.equal(a.nut.saltTop[0].label, 'brood'); assert.equal(a.nut.sugarTop.length, 1);
+    assert.ok(a.nut.fibrePerMJ > 0 && a.nut.sugarPct > 0 && a.nut.sugarPct < 0.01);
+  });
+  test('voedingsstoffen: vruchtenstroop zonder toegevoegde suiker telt toch als vrije suiker', () => {
+    const c = { ...getFood('jam', []), id: 'J', base: 'jam', product: 'J', nut: { su: 50, sa: 0 } };
+    const y = { ...getFood('yoghurt', []), id: 'Y', base: 'yoghurt', product: 'Y', nut: { su: 5, sa: 0 } };
+    const S = mk([{ id: 'm', d: '2026-01-05', m: 'lunch', it: [{ f: 'J', n: 'j', a: { k: 10 } }, { f: 'Y', n: 'y', a: { k: 100 } }] }], [c, y]);
+    assert.ok(Math.abs(assessWeek(S, 'k', '2026-01-05', '1-3').nut.sugar - 5) < 1e-6);
+  });
+  test('voedingsstoffen: sap telt volledig als vrije suiker, vers fruit niet', () => {
+    const S = mk([{ id: 'm', d: '2026-01-05', m: 'lunch', it: [{ f: 'sap', n: 'sap', a: { k: 100 } }, { f: 'appel', n: 'appel', a: { k: 100 } }] }]);
+    const a = assessWeek(S, 'k', '2026-01-05', '1-3');
+    assert.ok(Math.abs(a.nut.sugar - 10.2) < 1e-6); assert.ok(Math.abs(a.nut.fibre - 2.3) < 1e-6);
   });
 }

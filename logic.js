@@ -1,4 +1,5 @@
 import { GROUPS, NORMS, TIPS } from './guidelines.js';
+import { NUTR } from './nutrients.js';
 import { getFood, W13 } from './foods.js';
 
 export function iso(d) {
@@ -39,7 +40,7 @@ export const UNDER = 0.8, OVER = 1.25; // marges van de app rond de richtlijn
 export function dayStats(S, childId, date, grp) {
   const t = {}, out = [], geel = [], unsure = [], warns = [], variety = new Set();
   let items = 0, treats = 0, zoet = 0, dag = 0, week = 0;
-  const q = { in: 0, geel: 0, uit: 0, '?': 0 }, nut = { salt: 0, sugar: 0, known: 0, src: [] };
+  const q = { in: 0, geel: 0, uit: 0, '?': 0 }, nut = { kcal: 0, salt: 0, sugar: 0, fibre: 0, sat: 0, known: 0, src: [] };
   const snackMeals = new Set();
   for (const meal of S.meals) {
     if (meal.d !== date) continue;
@@ -51,12 +52,12 @@ export function dayStats(S, childId, date, grp) {
       if (st === 'neutraal' || st === 'geen') continue;
       items++;
       q[st] = (q[st] || 0) + 1;
-      // Zout en suiker uit producten waarvan de samenstelling bekend is (waarden per 100 g).
-      if (food.nut) {
-        const gram = food.vak === 'ei' ? g * 50 : g;
-        const salt = (food.nut.z || 0) * gram / 100, sugar = food.nut.sa ? (food.nut.su || 0) * gram / 100 : 0;
-        nut.salt += salt; nut.sugar += sugar; nut.known++;
-        nut.src.push({ label: food.product || it.n || food.name, salt, sugar });
+      const nv = nutrientsOf(food);
+      if (nv) {
+        const f = (food.vak === 'ei' ? g * 50 : g) / 100;
+        const x = { label: food.product || it.n || food.name, salt: nv.z * f, sugar: nv.fs * f, fibre: nv.vz * f };
+        nut.kcal += nv.k * f; nut.salt += x.salt; nut.sugar += x.sugar; nut.fibre += x.fibre; nut.sat += nv.vv * f; nut.known++;
+        nut.src.push(x);
       }
       const label = it.n || food.name;
       if (food.vak === 'vlees') {
@@ -214,16 +215,36 @@ export function goodGroups(a) {
   return a.rows.filter((r) => r.status === 'ok' && GL[r.id].kind !== 'max').map((r) => GL[r.id].short || GL[r.id].label);
 }
 
-// Zout en suiker gemiddeld per volledige dag, met de grootste bronnen. Alleen producten met bekende samenstelling.
-function nutrients(full) {
-  const n = full.length || 1, src = new Map();
-  let salt = 0, sugar = 0, known = 0, items = 0;
-  for (const d of full) {
-    salt += d.nut.salt; sugar += d.nut.sugar; known += d.nut.known; items += d.items;
-    for (const x of d.nut.src) { const e = src.get(x.label) || { label: x.label, salt: 0, sugar: 0 }; e.salt += x.salt; e.sugar += x.sugar; src.set(x.label, e); }
+// Voedingswaarden per 100 g voor een voedingstype. Basis: NEVO per type. Een product met eigen etiketwaarden (food.nut) gaat voor.
+// Vrije suikers staan niet op het etiket: geschat als suikers op het etiket min de suikers die het type van nature bevat (NEVO).
+// Bij typen die volgens NEVO vrijwel alleen vrije suikers bevatten (sap, jam, stroop, limonade, snoep) tellen alle suikers van het etiket,
+// ook zonder toegevoegde suiker: sap en vruchtenconcentraat zijn per definitie vrije suikers.
+export function nutrientsOf(food) {
+  const base = NUTR[food.base || food.id], p = food.nut;
+  if (!base && !p) return null;
+  const pick = (a, b) => (a ?? b ?? 0);
+  const out = { k: pick(p?.k, base?.k), z: pick(p?.z, base?.z), vz: pick(p?.vz, base?.vz), vv: pick(p?.vv, base?.vv), fs: base?.fs ?? 0 };
+  if (p && p.su != null) {
+    const natural = base ? Math.max(0, (base.su ?? 0) - (base.fs ?? 0)) : 0;
+    if (base?.su && (base.fs ?? 0) / base.su >= 0.8) out.fs = p.su;
+    else out.fs = p.sa === 0 ? 0 : Math.max(0, p.su - natural);
   }
-  const top = (k) => [...src.values()].filter((e) => e[k] > 0).sort((a, b) => b[k] - a[k]).slice(0, 4).map((e) => ({ label: e.label, v: e[k] / n, share: e[k] / (k === 'salt' ? salt : sugar) }));
-  return { days: full.length, salt: salt / n, sugar: sugar / n, known, items, saltTop: top('salt'), sugarTop: top('sugar') };
+  return out;
+}
+// Gemiddelden per volledige dag, met de grootste bronnen.
+export const KCAL_PER_MJ = 239.006;
+function nutrients(full) {
+  const n = full.length || 1, src = new Map(), tot = { kcal: 0, salt: 0, sugar: 0, fibre: 0, sat: 0 };
+  let known = 0, items = 0;
+  for (const d of full) {
+    for (const k in tot) tot[k] += d.nut[k];
+    known += d.nut.known; items += d.items;
+    for (const x of d.nut.src) { const e = src.get(x.label) || { label: x.label, salt: 0, sugar: 0, fibre: 0 }; e.salt += x.salt; e.sugar += x.sugar; e.fibre += x.fibre; src.set(x.label, e); }
+  }
+  const top = (k) => [...src.values()].filter((e) => e[k] > 0.005 * n).sort((a, b) => b[k] - a[k]).slice(0, 4).map((e) => ({ label: e.label, v: e[k] / n, share: e[k] / tot[k] }));
+  return { days: full.length, kcal: tot.kcal / n, salt: tot.salt / n, sugar: tot.sugar / n, fibre: tot.fibre / n, sat: tot.sat / n,
+    sugarPct: tot.kcal ? tot.sugar * 4 / tot.kcal : null, fibrePerMJ: tot.kcal ? tot.fibre / (tot.kcal / KCAL_PER_MJ) : null, satPct: tot.kcal ? tot.sat * 9 / tot.kcal : null,
+    known, items, saltTop: top('salt'), sugarTop: top('sugar'), fibreTop: top('fibre') };
 }
 
 // ---------- Score (rekenregel van de app, op basis van de normen van het Voedingscentrum) ----------
